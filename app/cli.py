@@ -2,11 +2,18 @@
 
 import argparse
 from app import db, manifest, pipeline
+from app.config import DEFAULT_IMAGES_PER_EXERCISE
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate workout images from MongoDB exercises.")
     parser.add_argument("--limit", type=int, default=2, help="Number of exercises to generate.")
+    parser.add_argument(
+        "--poses",
+        type=int,
+        default=DEFAULT_IMAGES_PER_EXERCISE,
+        help="Number of sequential pose images per exercise folder (2-4).",
+    )
     parser.add_argument(
         "--exercise-id",
         action="append",
@@ -33,16 +40,21 @@ def main() -> None:
         print("No matching exercises left to generate.")
         return
 
-    print(f"Generating images for {len(exercises)} exercise(s)...")
+    print(f"Generating {args.poses} image(s) per folder for {len(exercises)} exercise(s)...")
     for idx, ex in enumerate(exercises, start=1):
         ex_id = ex["exerciseId"]
-        print(f"[{idx}/{len(exercises)}] Generating {ex_id} (muscles: {ex['musclesTrained']})...")
+        print(
+            f"[{idx}/{len(exercises)}] {ex_id} ({ex.get('name')}, "
+            f"equipment={ex.get('equipment')}, primary={ex.get('primaryMuscles')})..."
+        )
         entry = pipeline.generate_for_exercise(
             ex,
+            num_poses=args.poses,
             style_notes=args.style_notes,
             sync_mongo=not args.no_mongo_sync,
         )
-        print(f"  -> Saved {entry['poses']['1']['file']} and {entry['poses']['2']['file']}")
+        saved = [p["file"] for p in entry["poses"].values()]
+        print(f"  -> Saved {', '.join(saved)}")
     print("Done.")
 
 

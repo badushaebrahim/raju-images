@@ -2,6 +2,17 @@
   "exercises": {
     "opengym-0003": {
       "exerciseId": "opengym-0003",
+      "name": "air bike",
+      "category": "waist",
+      "bodyPart": "waist",
+      "equipment": "body weight",
+      "primaryMuscles": [
+        "abs",
+        "hip flexors"
+      ],
+      "secondaryMuscles": [
+        "hip flexors"
+      ],
       "instructions": [
         "Lie flat on your back with your hands placed behind your head.",
         "Lift your legs off the ground and bend your knees at a 90-degree angle.",
@@ -9,39 +20,55 @@
         "Return to the starting position and repeat the movement on the opposite side, bringing your left elbow towards your right knee while straightening your left leg.",
         "Continue alternating sides in a pedaling motion for the desired number of repetitions."
       ],
-      "musclesTrained": [
-        "abs",
-        "hip flexors"
-      ],
       "style_notes": "",
       "poses": {
         "1": {
-          "scene": "Side view, person lying flat on back with hands behind head and legs bent at ninety degrees off ground.",
-          "prompt": "Side view, person lying flat on back with hands behind head and legs bent at ninety degrees off ground., single adult male athlete in black sleeveless top and black shorts, highlighted red-orange abs, hip flexors muscles, 3D CGI fitness illustration, plain light-gray studio background, full body in frame",
-          "negative_prompt": "multiple people, two men, duplicate, photo, watermark, text, label, split screen, cropped body, extra limbs, detached limb, deformed anatomy, extra fingers, blurry",
+          "scene": "Side profile view: A single adult male fitness athlete wearing a fitted dark charcoal sleeveless compression top, black athletic shorts, and dark training shoes, lying flat on his back on a dark-gray exercise mat with hands placed behind the head, feet lifted in the air, and knees bent at ninety degrees. The athlete lies flat on his back on a dark-gray exercise mat with hands placed behind the head. His feet are lifted in the air, knees bent at ninety degrees, and hips remain stable on the floor. The spine is neutral as he prepares to initiate the twisting motion.",
+          "prompt": "Side profile view: A single adult male fitness athlete wearing a fitted dark charcoal sleeveless compression top, black athletic shorts, and dark training shoes, lying flat on his back on a dark-gray exercise mat with hands placed behind the head, feet lifted in the air, and knees bent at ninety degrees. The athlete lies flat on his back on a dark-gray exercise mat with hands placed behind the head. His feet are lifted in the air, knees bent at ninety degrees, and hips remain stable on the floor. The spine is neutral as he prepares to initiate the twisting motion. Visible anatomical muscle engagement on abs, hip flexors and hip flexors. Clean 3D semi-realistic fitness illustration in a neutral light-gray seamless studio with a matte dark-gray floor, soft overhead studio lighting, natural human anatomy, realistic gravity and firm floor contact, full body completely visible inside the frame, no text or labels.",
           "seed": 2951461446,
-          "steps": 10,
-          "guidance_scale": 2.5,
-          "file": "images/opengym-0003-1.jpg",
-          "cdn_url": "https://raw.githubusercontent.com/badushaebrahim/raju-images/main/images/opengym-0003-1.jpg",
-          "generated_at": "2026-12-28T09:20:26.127189+00:00"
+          "steps": 6,
+          "guidance_scale": 1.0,
+          "file": "images/opengym-0003/1.jpg",
+          "cdn_url": "https://raw.githubusercontent.com/badushaebrahim/raju-images/main/images/opengym-0003/1.jpg",
+          "generated_at": "2026-12-28T10:27:31.096762+00:00"
         },
         "2": {
-          "scene": "Three-quarter view, person lifting right leg straight while bringing right elbow toward left knee in mid-pedal motion.",
-          "prompt": "side view, single adult male athlete lying flat on his back on a black exercise mat, hands behind head, twisting right elbow toward bent left knee while extending right leg, highlighted orange abs, 3D CGI fitness illustration, plain light-gray studio background, full body in frame",
-          "negative_prompt": "multiple people, two men, duplicate, photo, watermark, text, label, split screen, cropped body, extra limbs, detached limb, deformed anatomy, extra fingers, blurry",
+          "scene": "Side profile view: A single adult male fitness athlete wearing a fitted dark charcoal sleeveless compression top, black athletic shorts, and dark training shoes, lying flat on his back on a dark-gray exercise mat with hands placed behind the head, feet lifted in the air, and knees bent at ninety degrees. The athlete drives his right elbow toward his left knee while simultaneously extending his right leg straight out in the air. His left arm reaches across his chest to touch the extended right foot. The angle of his right knee opens wide as it extends, while his left knee remains flexed.",
+          "prompt": "Side profile view: A single adult male fitness athlete wearing a fitted dark charcoal sleeveless compression top, black athletic shorts, and dark training shoes, lying flat on his back on a dark-gray exercise mat with hands placed behind the head, feet lifted in the air, and knees bent at ninety degrees. The athlete drives his right elbow toward his left knee while simultaneously extending his right leg straight out in the air. His left arm reaches across his chest to touch the extended right foot. The angle of his right knee opens wide as it extends, while his left knee remains flexed. Visible anatomical muscle engagement on abs, hip flexors and hip flexors. Clean 3D semi-realistic fitness illustration in a neutral light-gray seamless studio with a matte dark-gray floor, soft overhead studio lighting, natural human anatomy, realistic gravity and firm floor contact, full body completely visible inside the frame, no text or labels.",
           "seed": 2951461447,
-          "steps": 10,
-          "guidance_scale": 2.5,
-          "file": "images/opengym-0003-2.jpg",
-          "cdn_url": "https://raw.githubusercontent.com/badushaebrahim/raju-images/main/images/opengym-0003-2.jpg",
-          "generated_at": "2026-12-28T09:21:54.016613+00:00"
+          "steps": 6,
+          "guidance_scale": 1.0,
+          "file": "images/opengym-0003/2.jpg",
+          "cdn_url": "https://raw.githubusercontent.com/badushaebrahim/raju-images/main/images/opengym-0003/2.jpg",
+          "generated_at": "2026-12-28T10:27:37.508082+00:00"
+        },
+        "3": {
+          "scene": "Side profile view: A single adult male fitness athlete wearing a fitted dark charcoal sleeveless compression top, black athletic shorts, and dark training shoes, lying flat on his back on a dark-gray exercise mat with hands placed behind the head, feet lifted in the air, and knees bent at ninety degrees. The athlete holds the stretch with his right leg fully straight and his right elbow pressing firmly against his left thigh. His left arm is extended to meet the foot, creating a diagonal line across his torso. The angle of his right knee is maximally extended while his left knee stays bent at ninety degrees.",
+          "prompt": "Side profile view: A single adult male fitness athlete wearing a fitted dark charcoal sleeveless compression top, black athletic shorts, and dark training shoes, lying flat on his back on a dark-gray exercise mat with hands placed behind the head, feet lifted in the air, and knees bent at ninety degrees. The athlete holds the stretch with his right leg fully straight and his right elbow pressing firmly against his left thigh. His left arm is extended to meet the foot, creating a diagonal line across his torso. The angle of his right knee is maximally extended while his left knee stays bent at ninety degrees. Visible anatomical muscle engagement on abs, hip flexors and hip flexors. Clean 3D semi-realistic fitness illustration in a neutral light-gray seamless studio with a matte dark-gray floor, soft overhead studio lighting, natural human anatomy, realistic gravity and firm floor contact, full body completely visible inside the frame, no text or labels.",
+          "seed": 2951461448,
+          "steps": 6,
+          "guidance_scale": 1.0,
+          "file": "images/opengym-0003/3.jpg",
+          "cdn_url": "https://raw.githubusercontent.com/badushaebrahim/raju-images/main/images/opengym-0003/3.jpg",
+          "generated_at": "2026-12-28T10:27:43.799630+00:00"
         }
       },
-      "updated_at": "2026-12-28T09:21:54.017614+00:00"
+      "updated_at": "2026-12-28T10:27:43.799630+00:00"
     },
     "opengym-1512": {
       "exerciseId": "opengym-1512",
+      "name": "all fours squad stretch",
+      "category": "upper legs",
+      "bodyPart": "upper legs",
+      "equipment": "body weight",
+      "primaryMuscles": [
+        "quads",
+        "hamstrings"
+      ],
+      "secondaryMuscles": [
+        "hamstrings",
+        "glutes"
+      ],
       "instructions": [
         "Start on all fours with your hands directly under your shoulders and your knees directly under your hips.",
         "Extend one leg straight back, keeping your knee bent and your foot flexed.",
@@ -49,37 +76,40 @@
         "Hold this position for 20-30 seconds.",
         "Switch legs and repeat the stretch on the other side."
       ],
-      "musclesTrained": [
-        "quads",
-        "hamstrings",
-        "glutes"
-      ],
       "style_notes": "",
       "poses": {
         "1": {
-          "scene": "Person on all fours with hands under shoulders and knees under hips, one leg extended straight back with bent knee and flexed foot.",
-          "prompt": "3D CGI fitness render, athletic man in black sleeveless top and shorts Person on all fours with hands under shoulders and knees under hips, one leg extended straight back with bent knee and flexed foot., highlighted red-orange quads, hamstrings, glutes muscles, plain light-gray studio background, full body in frame, studio lighting",
-          "negative_prompt": "photo, watermark, text, label, multiple people, split screen, cropped body, extra limbs, detached limb, deformed anatomy, extra fingers, blurry, gym clutter",
+          "scene": "Side profile view: A single adult male fitness athlete wearing a fitted dark charcoal sleeveless compression top, black athletic shorts, and dark training shoes, The athlete is positioned on hands and knees on a dark-gray exercise mat, with feet lifted in the air behind him. The athlete supports his upper body weight on his hands and knees on a dark-gray exercise mat. His hands are directly under his shoulders and his knees are directly under his hips. His right leg is extended straight back with the knee bent at approximately ninety degrees and foot flexed, while his left leg remains flat on the ground.",
+          "prompt": "Side profile view: A single adult male fitness athlete wearing a fitted dark charcoal sleeveless compression top, black athletic shorts, and dark training shoes, The athlete is positioned on hands and knees on a dark-gray exercise mat, with feet lifted in the air behind him. The athlete supports his upper body weight on his hands and knees on a dark-gray exercise mat. His hands are directly under his shoulders and his knees are directly under his hips. His right leg is extended straight back with the knee bent at approximately ninety degrees and foot flexed, while his left leg remains flat on the ground. Visible anatomical muscle engagement on quads, hamstrings and hamstrings, glutes. Clean 3D semi-realistic fitness illustration in a neutral light-gray seamless studio with a matte dark-gray floor, soft overhead studio lighting, natural human anatomy, realistic gravity and firm floor contact, full body completely visible inside the frame, no text or labels.",
           "seed": 3316244290,
-          "steps": 16,
-          "guidance_scale": 3.5,
-          "file": "images/opengym-1512-1.jpg",
-          "cdn_url": "https://raw.githubusercontent.com/badushaebrahim/raju-images/main/images/opengym-1512-1.jpg",
-          "generated_at": "2026-12-28T09:13:41.746390+00:00"
+          "steps": 6,
+          "guidance_scale": 1.0,
+          "file": "images/opengym-1512/1.jpg",
+          "cdn_url": "https://raw.githubusercontent.com/badushaebrahim/raju-images/main/images/opengym-1512/1.jpg",
+          "generated_at": "2026-12-28T10:28:50.028639+00:00"
         },
         "2": {
-          "scene": "Person on all fours lowering hips toward ground while keeping upper body stable, maintaining the extended back leg position.",
-          "prompt": "3D CGI fitness render, athletic man in black sleeveless top and shorts Person on all fours lowering hips toward ground while keeping upper body stable, maintaining the extended back leg position., highlighted red-orange quads, hamstrings, glutes muscles, plain light-gray studio background, full body in frame, studio lighting",
-          "negative_prompt": "photo, watermark, text, label, multiple people, split screen, cropped body, extra limbs, detached limb, deformed anatomy, extra fingers, blurry, gym clutter",
+          "scene": "Side profile view: A single adult male fitness athlete wearing a fitted dark charcoal sleeveless compression top, black athletic shorts, and dark training shoes, The athlete is positioned on hands and knees on a dark-gray exercise mat, with feet lifted in the air behind him. The athlete slowly lowers his hips toward the dark-gray exercise mat, creating a gentle arch in his lower back as he extends his right leg further behind him. His left knee remains grounded while his right foot lifts slightly off the ground to increase the range of motion for the quad stretch.",
+          "prompt": "Side profile view: A single adult male fitness athlete wearing a fitted dark charcoal sleeveless compression top, black athletic shorts, and dark training shoes, The athlete is positioned on hands and knees on a dark-gray exercise mat, with feet lifted in the air behind him. The athlete slowly lowers his hips toward the dark-gray exercise mat, creating a gentle arch in his lower back as he extends his right leg further behind him. His left knee remains grounded while his right foot lifts slightly off the ground to increase the range of motion for the quad stretch. Visible anatomical muscle engagement on quads, hamstrings and hamstrings, glutes. Clean 3D semi-realistic fitness illustration in a neutral light-gray seamless studio with a matte dark-gray floor, soft overhead studio lighting, natural human anatomy, realistic gravity and firm floor contact, full body completely visible inside the frame, no text or labels.",
           "seed": 3316244291,
-          "steps": 16,
-          "guidance_scale": 3.5,
-          "file": "images/opengym-1512-2.jpg",
-          "cdn_url": "https://raw.githubusercontent.com/badushaebrahim/raju-images/main/images/opengym-1512-2.jpg",
-          "generated_at": "2026-12-28T09:13:53.865134+00:00"
+          "steps": 6,
+          "guidance_scale": 1.0,
+          "file": "images/opengym-1512/2.jpg",
+          "cdn_url": "https://raw.githubusercontent.com/badushaebrahim/raju-images/main/images/opengym-1512/2.jpg",
+          "generated_at": "2026-12-28T10:28:56.282058+00:00"
+        },
+        "3": {
+          "scene": "Side profile view: A single adult male fitness athlete wearing a fitted dark charcoal sleeveless compression top, black athletic shorts, and dark training shoes, The athlete is positioned on hands and knees on a dark-gray exercise mat, with feet lifted in the air behind him. The athlete holds his hips firmly pressed against the dark-gray exercise mat, maximizing the stretch in his right quadriceps and hamstrings. His left knee stays grounded while his right leg extends fully straight back with the knee bent at ninety degrees and foot flexed under gravity.",
+          "prompt": "Side profile view: A single adult male fitness athlete wearing a fitted dark charcoal sleeveless compression top, black athletic shorts, and dark training shoes, The athlete is positioned on hands and knees on a dark-gray exercise mat, with feet lifted in the air behind him. The athlete holds his hips firmly pressed against the dark-gray exercise mat, maximizing the stretch in his right quadriceps and hamstrings. His left knee stays grounded while his right leg extends fully straight back with the knee bent at ninety degrees and foot flexed under gravity. Visible anatomical muscle engagement on quads, hamstrings and hamstrings, glutes. Clean 3D semi-realistic fitness illustration in a neutral light-gray seamless studio with a matte dark-gray floor, soft overhead studio lighting, natural human anatomy, realistic gravity and firm floor contact, full body completely visible inside the frame, no text or labels.",
+          "seed": 3316244292,
+          "steps": 6,
+          "guidance_scale": 1.0,
+          "file": "images/opengym-1512/3.jpg",
+          "cdn_url": "https://raw.githubusercontent.com/badushaebrahim/raju-images/main/images/opengym-1512/3.jpg",
+          "generated_at": "2026-12-28T10:29:02.581324+00:00"
         }
       },
-      "updated_at": "2026-12-28T09:13:53.901929+00:00"
+      "updated_at": "2026-12-28T10:29:02.655446+00:00"
     }
   }
 }

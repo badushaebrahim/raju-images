@@ -1,18 +1,21 @@
-"""Local SDXL image generator tuned for an 8 GB NVIDIA RTX 5060 GPU."""
+"""Local 4-bit quantized FLUX.2-klein-4B generator tuned for an 8 GB NVIDIA RTX 5060 GPU."""
 
 import gc
 import threading
 from pathlib import Path
 from PIL import Image
 import torch
-from diffusers import AutoencoderKL, DPMSolverMultistepScheduler, StableDiffusionXLPipeline
+from diffusers import (
+    BitsAndBytesConfig as DiffusersBnbConfig,
+    Flux2KleinPipeline,
+    Flux2Transformer2DModel,
+)
+from transformers import BitsAndBytesConfig as TransformersBnbConfig, Qwen3ForCausalLM
 
 from app.config import (
     DEFAULT_CFG,
-    DEFAULT_NEGATIVE_PROMPT,
     DEFAULT_STEPS,
     DIFFUSION_MODEL,
-    DIFFUSION_VAE,
     GEN_HEIGHT,
     GEN_WIDTH,
     IMAGES_DIR,
@@ -22,11 +25,11 @@ from app.config import (
 )
 
 _pipe_lock = threading.Lock()
-_pipe: StableDiffusionXLPipeline | None = None
+_pipe: Flux2KleinPipeline | None = None
 
 
-def _get_pipeline() -> StableDiffusionXLPipeline:
-    """Lazy-load the SDXL pipeline onto CUDA with 8 GB VRAM-safe settings."""
+def _get_pipeline() -> Flux2KleinPipeline:
+    """Lazy-load 4-bit NF4 FLUX.2-klein-4B onto RTX 5060 (~5.1 GB VRAM total)."""
     global _pipe
     if _pipe is not None:
         return _pipe
@@ -34,21 +37,43 @@ def _get_pipeline() -> StableDiffusionXLPipeline:
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA GPU is not available in PyTorch; cannot run on RTX 5060.")
 
-    vae = AutoencoderKL.from_pretrained(DIFFUSION_VAE, torch_dtype=torch.float16)
-    pipe = StableDiffusionXLPipeline.from_pretrained(
+    te_bnb = TransformersBnbConfig(
+        load_in_4bit=True,
+        bnb_4bit_quant_type="nf4",
+        bnb_4bit_compute_dtype=torch.bfloat16,
+    )
+    tr_bnb = DiffusersBnbConfig(
+        load_in_4bit=True,
+        bnb_4bit_quant_type="nf4",
+        bnb_4bit_compute_dtype=torch.bfloat16,
+    )
+
+    text_encoder = Qwen3ForCausalLM.from_pretrained(
         DIFFUSION_MODEL,
-        vae=vae,
-        torch_dtype=torch.float16,
-        variant="fp16",
-        use_safetensors=True,
+        subfolder="text_encoder",
+        quantization_config=te_bnb,
+        torch_dtype=torch.bfloat16,
+        device_map={"": 0},
+        low_cpu_mem_usage=True,
     )
-    pipe.scheduler = DPMSolverMultistepScheduler.from_config(
-        pipe.scheduler.config,
-        use_karras_sigmas=True,
+    transformer = Flux2Transformer2DModel.from_pretrained(
+        DIFFUSION_MODEL,
+        subfolder="transformer",
+        quantization_config=tr_bnb,
+        torch_dtype=torch.bfloat16,
+        device_map={"": 0},
+        low_cpu_mem_usage=True,
     )
-    # Keep 8 GB VRAM safe while maintaining fast GPU execution
-    pipe.vae.enable_slicing()
-    pipe.enable_model_cpu_offload()
+    pipe = Flux2KleinPipeline.from_pretrained(
+        DIFFUSION_MODEL,
+        text_encoder=text_encoder,
+        transformer=transformer,
+        torch_dtype=torch.bfloat16,
+    )
+    pipe.vae.to("cuda")
+    if hasattr(pipe.vae, "enable_slicing"):
+        pipe.vae.enable_slicing()
+
     _pipe = pipe
     return _pipe
 
@@ -56,10 +81,10 @@ def _get_pipeline() -> StableDiffusionXLPipeline:
 def generate_image(
     prompt: str,
     output_path: Path,
-    negative_prompt: str = DEFAULT_NEGATIVE_PROMPT,
     seed: int = 42,
     steps: int = DEFAULT_STEPS,
     guidance_scale: float = DEFAULT_CFG,
+    **_ignored: object,
 ) -> Path:
     """Generate a single image and save it as an 800x569 RGB JPEG."""
     IMAGES_DIR.mkdir(parents=True, exist_ok=True)
@@ -70,12 +95,12 @@ def generate_image(
         generator = torch.Generator(device="cuda").manual_seed(int(seed))
         result = pipe(
             prompt=prompt,
-            negative_prompt=negative_prompt,
             width=GEN_WIDTH,
             height=GEN_HEIGHT,
             num_inference_steps=int(steps),
             guidance_scale=float(guidance_scale),
             generator=generator,
+            max_sequence_length=512,
         )
         image: Image.Image = result.images[0].convert("RGB")
 

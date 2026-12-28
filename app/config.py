@@ -16,28 +16,29 @@ MONGO_COLLECTION = os.getenv("MONGO_COLLECTION", "exercises")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
 
-# SDXL DreamShaper XL v2 Turbo produces crisp 3D semi-realistic anatomy in 8 steps,
-# or override DIFFUSION_MODEL to stabilityai/stable-diffusion-xl-base-1.0.
-DIFFUSION_MODEL = os.getenv("DIFFUSION_MODEL", "Lykon/dreamshaper-xl-v2-turbo")
-DIFFUSION_VAE = os.getenv("DIFFUSION_VAE", "madebyollin/sdxl-vae-fp16-fix")
-GEN_WIDTH = int(os.getenv("GEN_WIDTH", "1024"))
-GEN_HEIGHT = int(os.getenv("GEN_HEIGHT", "728"))
-DEFAULT_STEPS = int(os.getenv("DEFAULT_STEPS", "10"))
-DEFAULT_CFG = float(os.getenv("DEFAULT_CFG", "2.5"))
+# FLUX.2-klein-4B (4-bit NF4 quantized) for accurate human physics, gravity, and equipment geometry.
+DIFFUSION_MODEL = os.getenv("DIFFUSION_MODEL", "black-forest-labs/FLUX.2-klein-4B")
+GEN_WIDTH = int(os.getenv("GEN_WIDTH", "832"))
+GEN_HEIGHT = int(os.getenv("GEN_HEIGHT", "592"))
+DEFAULT_STEPS = int(os.getenv("DEFAULT_STEPS", "6"))
+DEFAULT_CFG = float(os.getenv("DEFAULT_CFG", "1.0"))
+DEFAULT_IMAGES_PER_EXERCISE = int(os.getenv("DEFAULT_IMAGES_PER_EXERCISE", "3"))
 
 OUTPUT_WIDTH = 800
 OUTPUT_HEIGHT = 569
-JPEG_QUALITY = 90
+JPEG_QUALITY = 92
 
 GITHUB_RAW_BASE = os.getenv(
     "GITHUB_RAW_BASE",
     "https://raw.githubusercontent.com/badushaebrahim/raju-images/main/images",
 )
 
-CHARACTER_ANCHOR = "single adult male athlete in black sleeveless top and black shorts"
-STYLE_SUFFIX = "3D CGI fitness illustration, plain light-gray studio background, full body in frame"
-
-DEFAULT_NEGATIVE_PROMPT = (
-    "multiple people, two men, duplicate, photo, watermark, text, label, split screen, "
-    "cropped body, extra limbs, detached limb, deformed anatomy, extra fingers, blurry"
+CHARACTER_ANCHOR = (
+    "A single adult male fitness athlete wearing a fitted dark charcoal sleeveless compression top, "
+    "black athletic shorts, and dark training shoes"
+)
+STYLE_SUFFIX = (
+    "Clean 3D semi-realistic fitness illustration in a neutral light-gray seamless studio with a "
+    "matte dark-gray floor, soft overhead studio lighting, natural human anatomy, realistic gravity "
+    "and firm floor contact, full body completely visible inside the frame, no text or labels."
 )

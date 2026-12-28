@@ -10,9 +10,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app import db, git_sync, manifest, pipeline
-from app.config import DEFAULT_CFG, DEFAULT_STEPS, IMAGES_DIR, STATIC_DIR
+from app.config import DEFAULT_CFG, DEFAULT_IMAGES_PER_EXERCISE, DEFAULT_STEPS, IMAGES_DIR, STATIC_DIR
 
-app = FastAPI(title="Raju Workout Images Studio", version="1.0.0")
+app = FastAPI(title="Raju Workout Images Studio", version="2.0.0")
 
 IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
@@ -39,21 +39,23 @@ def _set_job(**kwargs: Any) -> None:
 
 class BatchRequest(BaseModel):
     limit: int = Field(default=2, ge=1, le=200)
+    num_poses: int = Field(default=DEFAULT_IMAGES_PER_EXERCISE, ge=2, le=4)
     style_notes: str = ""
     sync_mongo: bool = True
 
 
 class RegenerateRequest(BaseModel):
-    poses: list[int] = Field(default_factory=lambda: [1, 2])
-    custom_instructions: list[str] | None = None
-    custom_muscles: list[str] | None = None
-    pose_1_prompt: str | None = None
-    pose_2_prompt: str | None = None
-    negative_prompt: str | None = None
-    seed_1: int | None = None
-    seed_2: int | None = None
-    steps: int = Field(default=DEFAULT_STEPS, ge=1, le=60)
-    guidance_scale: float = Field(default=DEFAULT_CFG, ge=0.0, le=20.0)
+    poses: list[int] = Field(default_factory=lambda: [1, 2, 3])
+    name: str | None = None
+    category: str | None = None
+    equipment: str | None = None
+    primaryMuscles: list[str] | None = None
+    secondaryMuscles: list[str] | None = None
+    instructions: list[str] | None = None
+    pose_prompts: dict[str, str] = Field(default_factory=dict)
+    seeds: dict[str, int] = Field(default_factory=dict)
+    steps: int = Field(default=DEFAULT_STEPS, ge=1, le=30)
+    guidance_scale: float = Field(default=DEFAULT_CFG, ge=0.0, le=10.0)
     style_notes: str = ""
     recompute_from_ollama: bool = False
     sync_mongo: bool = True
@@ -66,15 +68,12 @@ class GitPushRequest(BaseModel):
 
 def _merge_exercise(doc: dict[str, Any], m_entries: dict[str, Any]) -> dict[str, Any]:
     ex_id = doc["exerciseId"]
-    m_entry = m_entries.get(ex_id)
-    pose1_exists = pipeline.file_path_for(ex_id, 1).exists()
-    pose2_exists = pipeline.file_path_for(ex_id, 2).exists()
+    pose_indices = pipeline.list_pose_files(ex_id)
     return {
         **doc,
-        "generated": pose1_exists or pose2_exists,
-        "pose1_exists": pose1_exists,
-        "pose2_exists": pose2_exists,
-        "manifest": m_entry,
+        "generated": len(pose_indices) > 0,
+        "pose_indices": pose_indices,
+        "manifest": m_entries.get(ex_id),
     }
 
 
@@ -83,12 +82,13 @@ def index():
     return FileResponse(str(STATIC_DIR / "index.html"))
 
 
-@app.get("/images/{filename}")
-def serve_image(filename: str):
-    if "/" in filename or "\\" in filename or ".." in filename:
-        raise HTTPException(status_code=400, detail="Invalid filename")
-    path = IMAGES_DIR / filename
-    if not path.exists():
+@app.get("/images/{exercise_id}/{filename}")
+def serve_exercise_image(exercise_id: str, filename: str):
+    for part in (exercise_id, filename):
+        if "/" in part or "\\" in part or ".." in part:
+            raise HTTPException(status_code=400, detail="Invalid path")
+    path = (IMAGES_DIR / exercise_id / filename).resolve()
+    if not path.is_relative_to(IMAGES_DIR.resolve()) or not path.is_file():
         raise HTTPException(status_code=404, detail="Image not found")
     return Response(
         content=path.read_bytes(),
@@ -121,7 +121,11 @@ def get_exercises(
     if filter_mode == "generated":
         if search.strip():
             q = search.strip().lower()
-            matched_ids = [eid for eid in gen_ids if q in eid.lower()]
+            matched_ids = [
+                eid
+                for eid in gen_ids
+                if q in eid.lower() or q in str(m_data[eid].get("name", "")).lower()
+            ]
         else:
             matched_ids = gen_ids
         total = len(matched_ids)
@@ -145,7 +149,7 @@ def get_exercise_detail(exercise_id: str):
     return _merge_exercise(doc, m_data)
 
 
-def _run_batch_job(limit: int, style_notes: str, sync_mongo: bool) -> None:
+def _run_batch_job(limit: int, num_poses: int, style_notes: str, sync_mongo: bool) -> None:
     try:
         existing = manifest.generated_exercise_ids()
         exercises = db.pick_next_exercises(exclude_ids=existing, limit=limit)
@@ -153,7 +157,12 @@ def _run_batch_job(limit: int, style_notes: str, sync_mongo: bool) -> None:
         for idx, ex in enumerate(exercises):
             ex_id = ex["exerciseId"]
             _set_job(current_exercise=ex_id)
-            pipeline.generate_for_exercise(ex, style_notes=style_notes, sync_mongo=sync_mongo)
+            pipeline.generate_for_exercise(
+                ex,
+                num_poses=num_poses,
+                style_notes=style_notes,
+                sync_mongo=sync_mongo,
+            )
             _set_job(completed=idx + 1)
     except Exception as exc:
         _set_job(last_error=str(exc))
@@ -177,8 +186,8 @@ def trigger_batch(req: BatchRequest):
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }
         )
-    _executor.submit(_run_batch_job, req.limit, req.style_notes, req.sync_mongo)
-    return {"started": True, "limit": req.limit}
+    _executor.submit(_run_batch_job, req.limit, req.num_poses, req.style_notes, req.sync_mongo)
+    return {"started": True, "limit": req.limit, "num_poses": req.num_poses}
 
 
 @app.post("/api/exercises/{exercise_id}/regenerate")
@@ -199,19 +208,27 @@ def regenerate_exercise(exercise_id: str, req: RegenerateRequest):
         )
 
     try:
-        poses = [p for p in req.poses if p in (1, 2)]
+        poses = [p for p in req.poses if 1 <= p <= 4]
         if not poses:
-            raise HTTPException(status_code=400, detail="poses must contain 1 and/or 2")
+            raise HTTPException(status_code=400, detail="poses must contain indices between 1 and 4")
+        custom_ctx = {
+            k: v
+            for k, v in {
+                "name": req.name,
+                "category": req.category,
+                "equipment": req.equipment,
+                "primaryMuscles": req.primaryMuscles,
+                "secondaryMuscles": req.secondaryMuscles,
+                "instructions": req.instructions,
+            }.items()
+            if v is not None
+        }
         entry = pipeline.regenerate_exercise_poses(
             exercise_id=exercise_id,
             poses_to_regen=poses,
-            custom_instructions=req.custom_instructions,
-            custom_muscles=req.custom_muscles,
-            pose_1_prompt=req.pose_1_prompt,
-            pose_2_prompt=req.pose_2_prompt,
-            negative_prompt=req.negative_prompt,
-            seed_1=req.seed_1,
-            seed_2=req.seed_2,
+            custom_context=custom_ctx,
+            pose_prompts_override=req.pose_prompts,
+            seeds_override=req.seeds,
             steps=req.steps,
             guidance_scale=req.guidance_scale,
             style_notes=req.style_notes,

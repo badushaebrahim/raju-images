@@ -18,11 +18,20 @@ def get_collection():
 
 
 def _serialize_doc(doc: dict[str, Any]) -> dict[str, Any]:
-    """Convert a MongoDB exercise document to a JSON-safe dict."""
+    """Convert a MongoDB exercise document to a JSON-safe dict with full context."""
     return {
         "exerciseId": doc.get("exerciseId", ""),
-        "instructions": doc.get("instructions") or [],
+        "name": doc.get("name", ""),
+        "category": doc.get("category", ""),
+        "bodyPart": doc.get("bodyPart", ""),
+        "equipment": doc.get("equipment", ""),
+        "targetMuscle": doc.get("targetMuscle", ""),
+        "primaryMuscles": doc.get("primaryMuscles") or [],
+        "secondaryMuscles": doc.get("secondaryMuscles") or [],
         "musclesTrained": doc.get("musclesTrained") or [],
+        "instructions": doc.get("instructions") or [],
+        "level": doc.get("level", ""),
+        "difficulty": doc.get("difficulty", ""),
         "imageUrl": doc.get("imageUrl", ""),
         "imageUrls": doc.get("imageUrls") or [],
         "images": doc.get("images") or [],
@@ -41,12 +50,16 @@ def list_exercises(
     skip: int = 0,
     exercise_ids: list[str] | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
-    """Query exercises by optional exerciseId substring or explicit ID list."""
+    """Query exercises by optional exerciseId or name substring, or explicit ID list."""
     query: dict[str, Any] = {}
     if exercise_ids is not None:
         query["exerciseId"] = {"$in": exercise_ids}
     elif search.strip():
-        query["exerciseId"] = {"$regex": search.strip(), "$options": "i"}
+        q = search.strip()
+        query["$or"] = [
+            {"exerciseId": {"$regex": q, "$options": "i"}},
+            {"name": {"$regex": q, "$options": "i"}},
+        ]
 
     col = get_collection()
     total = col.count_documents(query)
@@ -60,10 +73,9 @@ def list_exercises(
 
 
 def pick_next_exercises(exclude_ids: set[str], limit: int = 2) -> list[dict[str, Any]]:
-    """Pick the next N exercises that have instructions & musclesTrained and aren't excluded."""
+    """Pick the next N exercises that have instructions and aren't excluded."""
     query: dict[str, Any] = {
         "instructions.0": {"$exists": True},
-        "musclesTrained.0": {"$exists": True},
     }
     if exclude_ids:
         query["exerciseId"] = {"$nin": list(exclude_ids)}

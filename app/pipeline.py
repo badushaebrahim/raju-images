@@ -1,13 +1,14 @@
-"""End-to-end exercise generation and regeneration orchestrator."""
+"""End-to-end exercise generation and regeneration orchestrator (per-exerciseId folders)."""
 
 from datetime import datetime, timezone
 import hashlib
+from pathlib import Path
 from typing import Any
 
 from app import db, generator, manifest, prompt_builder
 from app.config import (
     DEFAULT_CFG,
-    DEFAULT_NEGATIVE_PROMPT,
+    DEFAULT_IMAGES_PER_EXERCISE,
     DEFAULT_STEPS,
     GITHUB_RAW_BASE,
     IMAGES_DIR,
@@ -15,52 +16,66 @@ from app.config import (
 
 
 def default_seed(exercise_id: str, pose_idx: int) -> int:
-    """Deterministic seed per exerciseId + pose so visual character stays consistent."""
+    """Deterministic seed per exerciseId + pose index."""
     digest = hashlib.sha256(f"{exercise_id}:{pose_idx}".encode("utf-8")).hexdigest()
     return int(digest[:8], 16)
 
 
+def exercise_dir(exercise_id: str) -> Path:
+    """Return folder images/<exerciseId>/."""
+    return IMAGES_DIR / exercise_id
+
+
+def file_path_for(exercise_id: str, pose_idx: int) -> Path:
+    """Return local path images/<exerciseId>/<pose_idx>.jpg."""
+    return exercise_dir(exercise_id) / f"{pose_idx}.jpg"
+
+
 def cdn_url_for(exercise_id: str, pose_idx: int) -> str:
     """Return the raw.githubusercontent.com URL for an exercise pose JPEG."""
-    return f"{GITHUB_RAW_BASE}/{exercise_id}-{pose_idx}.jpg"
+    return f"{GITHUB_RAW_BASE}/{exercise_id}/{pose_idx}.jpg"
 
 
-def file_path_for(exercise_id: str, pose_idx: int):
-    """Return local path images/<exerciseId>-<pose_idx>.jpg."""
-    return IMAGES_DIR / f"{exercise_id}-{pose_idx}.jpg"
+def list_pose_files(exercise_id: str) -> list[int]:
+    """Return sorted 1-based pose indices that exist on disk for an exerciseId."""
+    folder = exercise_dir(exercise_id)
+    if not folder.is_dir():
+        return []
+    indices = []
+    for p in folder.glob("*.jpg"):
+        if p.stem.isdigit():
+            indices.append(int(p.stem))
+    return sorted(indices)
 
 
 def generate_for_exercise(
     exercise: dict[str, Any],
+    num_poses: int = DEFAULT_IMAGES_PER_EXERCISE,
     style_notes: str = "",
     sync_mongo: bool = True,
 ) -> dict[str, Any]:
-    """Generate both pose 1 and pose 2 images for a single MongoDB exercise document."""
+    """Generate N sequential pose images in images/<exerciseId>/ for a MongoDB document."""
     exercise_id = exercise["exerciseId"]
-    instructions = exercise.get("instructions") or []
-    muscles_trained = exercise.get("musclesTrained") or []
+    num_poses = max(2, min(4, int(num_poses)))
 
-    prompts = prompt_builder.generate_pose_prompts(
-        instructions=instructions,
-        muscles_trained=muscles_trained,
+    pose_prompts = prompt_builder.generate_pose_prompts(
+        exercise=exercise,
+        num_poses=num_poses,
         style_notes=style_notes,
         unload_after=True,
     )
     prompt_builder.unload_ollama_model()
 
-    # Use a shared base seed per exercise so pose 1 and pose 2 keep coherent subject appearance
     base_seed = default_seed(exercise_id, 1)
     poses_meta: dict[str, Any] = {}
     urls: list[str] = []
 
-    for pose_idx in (1, 2):
-        prompt = prompts[f"pose_{pose_idx}_prompt"]
-        seed = base_seed if pose_idx == 1 else base_seed + 1
+    for pose_idx, pdata in enumerate(pose_prompts, start=1):
+        seed = base_seed + (pose_idx - 1)
         out_path = file_path_for(exercise_id, pose_idx)
         generator.generate_image(
-            prompt=prompt,
+            prompt=pdata["prompt"],
             output_path=out_path,
-            negative_prompt=DEFAULT_NEGATIVE_PROMPT,
             seed=seed,
             steps=DEFAULT_STEPS,
             guidance_scale=DEFAULT_CFG,
@@ -68,21 +83,25 @@ def generate_for_exercise(
         url = cdn_url_for(exercise_id, pose_idx)
         urls.append(url)
         poses_meta[str(pose_idx)] = {
-            "scene": prompts[f"pose_{pose_idx}_scene"],
-            "prompt": prompt,
-            "negative_prompt": DEFAULT_NEGATIVE_PROMPT,
+            "scene": pdata["scene"],
+            "prompt": pdata["prompt"],
             "seed": seed,
             "steps": DEFAULT_STEPS,
             "guidance_scale": DEFAULT_CFG,
-            "file": f"images/{exercise_id}-{pose_idx}.jpg",
+            "file": f"images/{exercise_id}/{pose_idx}.jpg",
             "cdn_url": url,
             "generated_at": datetime.now(timezone.utc).isoformat(),
         }
 
     entry = {
         "exerciseId": exercise_id,
-        "instructions": instructions,
-        "musclesTrained": muscles_trained,
+        "name": exercise.get("name", ""),
+        "category": exercise.get("category", ""),
+        "bodyPart": exercise.get("bodyPart", ""),
+        "equipment": exercise.get("equipment", ""),
+        "primaryMuscles": exercise.get("primaryMuscles") or [],
+        "secondaryMuscles": exercise.get("secondaryMuscles") or [],
+        "instructions": exercise.get("instructions") or [],
         "style_notes": style_notes,
         "poses": poses_meta,
     }
@@ -97,100 +116,104 @@ def generate_for_exercise(
 def regenerate_exercise_poses(
     exercise_id: str,
     poses_to_regen: list[int],
-    custom_instructions: list[str] | None = None,
-    custom_muscles: list[str] | None = None,
-    pose_1_prompt: str | None = None,
-    pose_2_prompt: str | None = None,
-    negative_prompt: str | None = None,
-    seed_1: int | None = None,
-    seed_2: int | None = None,
+    custom_context: dict[str, Any] | None = None,
+    pose_prompts_override: dict[str, str] | None = None,
+    seeds_override: dict[str, int] | None = None,
     steps: int = DEFAULT_STEPS,
     guidance_scale: float = DEFAULT_CFG,
     style_notes: str = "",
     recompute_from_ollama: bool = False,
     sync_mongo: bool = True,
 ) -> dict[str, Any]:
-    """Regenerate selected poses (1, 2, or both) for an exerciseId and replace existing files."""
+    """Regenerate selected poses (e.g. [1], [2], [1, 2, 3]) in images/<exerciseId>/ and replace files."""
     exercise = db.get_exercise(exercise_id)
     if not exercise:
         raise ValueError(f"Exercise '{exercise_id}' not found in MongoDB.")
 
-    existing = manifest.get_entry(exercise_id) or {
-        "exerciseId": exercise_id,
-        "instructions": exercise.get("instructions") or [],
-        "musclesTrained": exercise.get("musclesTrained") or [],
-        "poses": {},
-    }
+    ctx = {**exercise, **(custom_context or {})}
+    existing = manifest.get_entry(exercise_id) or {"exerciseId": exercise_id, "poses": {}}
+    poses_meta = dict(existing.get("poses", {}))
 
-    instructions = custom_instructions if custom_instructions is not None else exercise.get("instructions") or []
-    muscles_trained = custom_muscles if custom_muscles is not None else exercise.get("musclesTrained") or []
+    target_count = max(
+        max(poses_to_regen),
+        len(poses_meta) or DEFAULT_IMAGES_PER_EXERCISE,
+    )
 
-    ollama_prompts: dict[str, str] | None = None
-    if recompute_from_ollama or not existing.get("poses"):
-        ollama_prompts = prompt_builder.generate_pose_prompts(
-            instructions=instructions,
-            muscles_trained=muscles_trained,
+    ollama_poses: list[dict[str, str]] | None = None
+    if recompute_from_ollama or not poses_meta:
+        ollama_poses = prompt_builder.generate_pose_prompts(
+            exercise=ctx,
+            num_poses=target_count,
             style_notes=style_notes,
             unload_after=True,
         )
         prompt_builder.unload_ollama_model()
 
-    neg = (negative_prompt or "").strip() or DEFAULT_NEGATIVE_PROMPT
-    poses_meta = existing.get("poses", {})
+    primary = ctx.get("primaryMuscles") or ctx.get("musclesTrained") or []
+    secondary = ctx.get("secondaryMuscles") or []
+    overrides = pose_prompts_override or {}
+    seeds = seeds_override or {}
 
     for pose_idx in poses_to_regen:
         key = str(pose_idx)
         prev = poses_meta.get(key, {})
-        explicit_prompt = pose_1_prompt if pose_idx == 1 else pose_2_prompt
-        if explicit_prompt and explicit_prompt.strip():
-            prompt = explicit_prompt.strip()
-        elif ollama_prompts:
-            prompt = ollama_prompts[f"pose_{pose_idx}_prompt"]
-        else:
-            prompt = prev.get("prompt") or prompt_builder.build_sdxl_prompt(
-                f"pose {pose_idx}", muscles_trained, style_notes
-            )
+        explicit = (overrides.get(key) or "").strip()
 
-        explicit_seed = seed_1 if pose_idx == 1 else seed_2
-        seed = explicit_seed if explicit_seed is not None else prev.get("seed", default_seed(exercise_id, pose_idx))
+        if explicit:
+            prompt = explicit
+            scene = prev.get("scene", "")
+        elif ollama_poses and pose_idx - 1 < len(ollama_poses):
+            prompt = ollama_poses[pose_idx - 1]["prompt"]
+            scene = ollama_poses[pose_idx - 1]["scene"]
+        else:
+            prompt = prev.get("prompt") or prompt_builder.build_flux_prompt(
+                f"phase {pose_idx} of {ctx.get('name', 'exercise')}",
+                primary,
+                secondary,
+                style_notes,
+            )
+            scene = prev.get("scene", "")
+
+        seed = seeds.get(key)
+        if seed is None:
+            seed = prev.get("seed", default_seed(exercise_id, pose_idx))
 
         out_path = file_path_for(exercise_id, pose_idx)
         generator.generate_image(
             prompt=prompt,
             output_path=out_path,
-            negative_prompt=neg,
-            seed=seed,
+            seed=int(seed),
             steps=steps,
             guidance_scale=guidance_scale,
         )
 
         poses_meta[key] = {
-            "scene": (
-                ollama_prompts[f"pose_{pose_idx}_scene"]
-                if ollama_prompts
-                else prev.get("scene", "")
-            ),
+            "scene": scene,
             "prompt": prompt,
-            "negative_prompt": neg,
-            "seed": seed,
+            "seed": int(seed),
             "steps": steps,
             "guidance_scale": guidance_scale,
-            "file": f"images/{exercise_id}-{pose_idx}.jpg",
+            "file": f"images/{exercise_id}/{pose_idx}.jpg",
             "cdn_url": cdn_url_for(exercise_id, pose_idx),
             "generated_at": datetime.now(timezone.utc).isoformat(),
         }
 
     entry = {
         "exerciseId": exercise_id,
-        "instructions": instructions,
-        "musclesTrained": muscles_trained,
+        "name": ctx.get("name", ""),
+        "category": ctx.get("category", ""),
+        "bodyPart": ctx.get("bodyPart", ""),
+        "equipment": ctx.get("equipment", ""),
+        "primaryMuscles": primary,
+        "secondaryMuscles": secondary,
+        "instructions": ctx.get("instructions") or [],
         "style_notes": style_notes,
         "poses": poses_meta,
     }
     manifest.upsert_entry(exercise_id, entry)
 
     if sync_mongo:
-        urls = [cdn_url_for(exercise_id, idx) for idx in (1, 2) if file_path_for(exercise_id, idx).exists()]
+        urls = [cdn_url_for(exercise_id, idx) for idx in list_pose_files(exercise_id)]
         if urls:
             db.update_exercise_images(exercise_id, urls)
 

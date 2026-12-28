@@ -51,12 +51,7 @@
       color: var(--muted);
     }
     .badge.ok { color: var(--green); border-color: rgba(34,197,94,0.4); }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     input, select, textarea {
       background: var(--panel-2);
       color: var(--text);
@@ -66,10 +61,7 @@
       font: inherit;
       font-size: 0.875rem;
     }
-    input:focus, select:focus, textarea:focus {
-      outline: 2px solid var(--accent);
-      border-color: transparent;
-    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
     button {
       border: 0;
       border-radius: 8px;
@@ -104,11 +96,7 @@
     .status-bar.error { background: #450a0a; border-color: var(--red); }
 
     main { padding: 20px 24px 48px; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
-      gap: 18px;
-    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 18px; }
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -121,11 +109,12 @@
       padding: 12px 14px;
       border-bottom: 1px solid var(--border);
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
+      flex-direction: column;
+      gap: 6px;
     }
+    .card-head-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .exercise-id { font-weight: 700; font-family: ui-monospace, Consolas, monospace; font-size: 0.95rem; }
+    .exercise-name { font-size: 0.9rem; color: #e2e8f0; text-transform: capitalize; font-weight: 600; }
     .pills { display: flex; flex-wrap: wrap; gap: 5px; }
     .pill {
       font-size: 0.72rem;
@@ -135,9 +124,14 @@
       color: #fdba74;
       border: 1px solid rgba(249, 115, 22, 0.35);
     }
+    .pill.meta {
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.3);
+    }
     .thumbs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
       gap: 8px;
       padding: 10px;
       background: var(--panel-2);
@@ -177,19 +171,12 @@
       align-items: center;
       gap: 8px;
     }
-    .pagination {
-      margin-top: 22px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 10px;
-    }
+    .pagination { margin-top: 22px; display: flex; justify-content: center; align-items: center; gap: 10px; }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.78);
+      background: rgba(2, 6, 23, 0.8);
       display: none;
       align-items: center;
       justify-content: center;
@@ -201,7 +188,7 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 16px;
-      width: min(1100px, 100%);
+      width: min(1200px, 100%);
       max-height: 92vh;
       overflow-y: auto;
       display: flex;
@@ -219,12 +206,15 @@
       z-index: 5;
     }
     .modal-content { padding: 18px 20px; display: grid; gap: 16px; }
-    .preview-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .preview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
     .preview-card {
       background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .preview-card img {
       width: 100%;
@@ -236,12 +226,12 @@
     .field { display: flex; flex-direction: column; gap: 5px; }
     .field label { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
     .actions-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .cdn-link { font-size: 0.74rem; color: var(--blue); word-break: break-all; }
+    .cdn-link { font-size: 0.72rem; color: var(--blue); word-break: break-all; }
 
     @media (max-width: 780px) {
-      .grid, .preview-pair, .row-2, .row-4 { grid-template-columns: 1fr; }
+      .grid, .row-2, .row-3 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -253,13 +243,18 @@
       <span id="gitBadge" class="badge">Git: checking...</span>
     </div>
     <div class="controls">
-      <input id="searchInput" type="search" placeholder="Search exerciseId (e.g. opengym-1722)" style="min-width: 230px;" />
+      <input id="searchInput" type="search" placeholder="Search exerciseId or name" style="min-width: 220px;" />
       <select id="filterSelect">
         <option value="generated">Generated Only</option>
         <option value="all">All MongoDB Exercises</option>
       </select>
       <button class="secondary" onclick="loadExercises(0)">Search</button>
-      <input id="batchCount" type="number" min="1" max="50" value="2" style="width: 68px;" title="Exercises to generate" />
+      <input id="batchCount" type="number" min="1" max="50" value="2" style="width: 62px;" title="Exercises per batch" />
+      <select id="posesPerExercise" title="Images per exercise folder">
+        <option value="2">2 imgs/folder</option>
+        <option value="3" selected>3 imgs/folder</option>
+        <option value="4">4 imgs/folder</option>
+      </select>
       <button id="batchBtn" onclick="triggerBatch()">Generate Next Batch</button>
       <button id="pushBtn" class="blue" onclick="pushToGitHub()">Commit &amp; Push GitHub</button>
     </div>
@@ -283,83 +278,66 @@
       <div class="modal-head">
         <div>
           <strong id="mExerciseId" class="exercise-id"></strong>
-          <span id="mMuscles" class="pills" style="display:inline-flex;margin-left:10px;"></span>
+          <span id="mNameTitle" class="exercise-name" style="margin-left:10px;"></span>
+          <span id="mBadges" class="pills" style="display:inline-flex;margin-left:10px;"></span>
         </div>
         <button class="secondary" onclick="closeModal()">Close</button>
       </div>
       <div class="modal-content">
-        <div class="preview-pair">
-          <div class="preview-card">
-            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
-              <strong>Pose 1 (Start Position) — 800×569 JPEG</strong>
-              <button class="secondary" style="padding:4px 10px;font-size:0.76rem;" onclick="regenerate([1])" id="regen1Btn">Regenerate Pose 1</button>
-            </div>
-            <img id="mImg1" alt="Pose 1" />
-            <div id="mCdn1" class="cdn-link" style="margin-top:6px;"></div>
+        <div id="mPreviewGrid" class="preview-grid"></div>
+
+        <div class="row-3">
+          <div class="field">
+            <label>Name</label>
+            <input id="mName" type="text" />
           </div>
-          <div class="preview-card">
-            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
-              <strong>Pose 2 (Peak Position) — 800×569 JPEG</strong>
-              <button class="secondary" style="padding:4px 10px;font-size:0.76rem;" onclick="regenerate([2])" id="regen2Btn">Regenerate Pose 2</button>
-            </div>
-            <img id="mImg2" alt="Pose 2" />
-            <div id="mCdn2" class="cdn-link" style="margin-top:6px;"></div>
+          <div class="field">
+            <label>Equipment</label>
+            <input id="mEquipment" type="text" />
+          </div>
+          <div class="field">
+            <label>Category / Body Part</label>
+            <input id="mCategory" type="text" />
           </div>
         </div>
 
         <div class="row-2">
           <div class="field">
-            <label>Instructions (one step per line — used if Re-craft via Ollama is checked)</label>
+            <label>Primary Muscles (comma-separated)</label>
+            <input id="mPrimary" type="text" />
+          </div>
+          <div class="field">
+            <label>Secondary Muscles (comma-separated)</label>
+            <input id="mSecondary" type="text" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Instructions (one step per line)</label>
             <textarea id="mInstructions" rows="5"></textarea>
           </div>
           <div class="field">
-            <label>Muscles Trained (comma-separated)</label>
-            <input id="mMusclesInput" type="text" />
-            <label style="margin-top:6px;">Extra Style Notes (applied to prompts)</label>
-            <input id="mStyleNotes" type="text" placeholder="e.g. side-angle camera view, brighter orange highlight" />
-            <label style="display:flex;align-items:center;gap:6px;margin-top:8px;color:#f8fafc;">
-              <input id="mRecompute" type="checkbox" /> Re-craft Pose Prompts via Ollama from edited Instructions/Muscles
+            <label>Extra Style Notes</label>
+            <input id="mStyleNotes" type="text" placeholder="e.g. side-angle view, emphasize elbow angle" />
+            <div class="row-2" style="margin-top:6px;">
+              <div class="field">
+                <label>Steps (FLUX.2-klein default 6)</label>
+                <input id="mSteps" type="number" min="1" max="20" value="6" />
+              </div>
+              <div class="field">
+                <label>CFG Scale (default 1.0)</label>
+                <input id="mCfg" type="number" step="0.5" min="0" max="8" value="1.0" />
+              </div>
+            </div>
+            <label style="display:flex;align-items:center;gap:6px;margin-top:10px;color:#f8fafc;">
+              <input id="mRecompute" type="checkbox" /> Re-craft all pose prompts via Ollama from context &amp; instructions
             </label>
           </div>
         </div>
 
-        <div class="row-2">
-          <div class="field">
-            <label>Pose 1 SDXL Prompt</label>
-            <textarea id="mPrompt1" rows="3"></textarea>
-          </div>
-          <div class="field">
-            <label>Pose 2 SDXL Prompt</label>
-            <textarea id="mPrompt2" rows="3"></textarea>
-          </div>
-        </div>
-
-        <div class="field">
-          <label>Negative Prompt</label>
-          <input id="mNegPrompt" type="text" />
-        </div>
-
-        <div class="row-4">
-          <div class="field">
-            <label>Seed 1 <a href="#" onclick="randSeed('mSeed1');return false;" style="color:var(--blue);">(random)</a></label>
-            <input id="mSeed1" type="number" />
-          </div>
-          <div class="field">
-            <label>Seed 2 <a href="#" onclick="randSeed('mSeed2');return false;" style="color:var(--blue);">(random)</a></label>
-            <input id="mSeed2" type="number" />
-          </div>
-          <div class="field">
-            <label>Steps</label>
-            <input id="mSteps" type="number" min="1" max="50" value="10" />
-          </div>
-          <div class="field">
-            <label>CFG Guidance</label>
-            <input id="mCfg" type="number" step="0.5" min="0" max="15" value="2.5" />
-          </div>
-        </div>
-
         <div class="actions-row">
-          <button id="regenBothBtn" onclick="regenerate([1,2])">Regenerate &amp; Replace Both Images</button>
+          <button id="regenAllBtn" onclick="regenerateAll()">Regenerate &amp; Replace All Poses</button>
           <span id="mStatus" style="font-size:0.85rem;color:var(--muted);"></span>
         </div>
       </div>
@@ -371,27 +349,23 @@
     let currentSkip = 0;
     let currentTotal = 0;
     let currentExercise = null;
+    let currentPoseCount = 3;
     let cacheBust = Date.now();
     let pollTimer = null;
 
     function showStatus(msg, isError = false) {
       const bar = document.getElementById('statusBar');
-      const txt = document.getElementById('statusText');
-      txt.textContent = msg;
+      document.getElementById('statusText').textContent = msg;
       bar.className = 'status-bar visible' + (isError ? ' error' : '');
     }
-    function hideStatus() {
-      document.getElementById('statusBar').className = 'status-bar';
-    }
+    function hideStatus() { document.getElementById('statusBar').className = 'status-bar'; }
 
     async function refreshGit() {
       try {
         const res = await fetch('/api/git/status');
         const g = await res.json();
         const badge = document.getElementById('gitBadge');
-        badge.textContent = g.dirty_count > 0
-          ? `Git: ${g.dirty_count} pending`
-          : `Git: synced (${g.head || 'main'})`;
+        badge.textContent = g.dirty_count > 0 ? `Git: ${g.dirty_count} pending` : `Git: synced (${g.head || 'main'})`;
         badge.className = g.dirty_count > 0 ? 'badge' : 'badge ok';
       } catch {}
     }
@@ -400,12 +374,7 @@
       currentSkip = Math.max(0, skip);
       const search = document.getElementById('searchInput').value.trim();
       const filterMode = document.getElementById('filterSelect').value;
-      const params = new URLSearchParams({
-        search,
-        filter_mode: filterMode,
-        limit: PAGE_SIZE,
-        skip: currentSkip,
-      });
+      const params = new URLSearchParams({ search, filter_mode: filterMode, limit: PAGE_SIZE, skip: currentSkip });
       const res = await fetch('/api/exercises?' + params.toString());
       const data = await res.json();
       currentTotal = data.total;
@@ -420,25 +389,36 @@
       for (const item of data.items) {
         const card = document.createElement('div');
         card.className = 'card';
-        const musclesHtml = (item.musclesTrained || []).map(m => `<span class="pill">${m}</span>`).join('');
+        const primPills = (item.primaryMuscles || item.musclesTrained || []).map(m => `<span class="pill">${m}</span>`).join('');
+        const secPills = (item.secondaryMuscles || []).map(m => `<span class="pill meta">${m}</span>`).join('');
+        const equipPill = item.equipment ? `<span class="pill meta">${item.equipment}</span>` : '';
+        const catPill = item.category ? `<span class="pill meta">${item.category}</span>` : '';
         const stepsHtml = (item.instructions || []).slice(0, 3).map(s => `<li>${s}</li>`).join('');
-        const img1 = item.pose1_exists ? `<img src="/images/${item.exerciseId}-1.jpg?t=${cacheBust}" alt="Pose 1" />` : 'Not generated';
-        const img2 = item.pose2_exists ? `<img src="/images/${item.exerciseId}-2.jpg?t=${cacheBust}" alt="Pose 2" />` : 'Not generated';
+
+        const indices = (item.pose_indices && item.pose_indices.length) ? item.pose_indices : [1, 2, 3];
+        const thumbsHtml = indices.map(idx => {
+          const exists = item.pose_indices && item.pose_indices.includes(idx);
+          const content = exists
+            ? `<img src="/images/${item.exerciseId}/${idx}.jpg?t=${cacheBust}" alt="Pose ${idx}" />`
+            : 'Pending';
+          return `<div class="thumb-box">${content}<span class="thumb-label">Pose ${idx}</span></div>`;
+        }).join('');
+
         card.innerHTML = `
           <div class="card-head">
-            <span class="exercise-id">${item.exerciseId}</span>
-            <div class="pills">${musclesHtml}</div>
+            <div class="card-head-top">
+              <span class="exercise-id">${item.exerciseId}</span>
+              <span class="exercise-name">${item.name || ''}</span>
+            </div>
+            <div class="pills">${equipPill}${catPill}${primPills}${secPills}</div>
           </div>
-          <div class="thumbs">
-            <div class="thumb-box">${img1}<span class="thumb-label">Pose 1</span></div>
-            <div class="thumb-box">${img2}<span class="thumb-label">Pose 2</span></div>
-          </div>
+          <div class="thumbs">${thumbsHtml}</div>
           <div class="card-body">
             <strong>Instructions</strong>
             <ol>${stepsHtml}</ol>
           </div>
           <div class="card-foot">
-            <span style="font-size:0.75rem;color:var(--muted);">${item.generated ? 'Ready (800×569 JPEG)' : 'Pending'}</span>
+            <span style="font-size:0.75rem;color:var(--muted);">${item.generated ? `images/${item.exerciseId}/ (${indices.length} imgs)` : 'Pending'}</span>
             <button onclick="openExercise('${item.exerciseId}')">${item.generated ? 'Evaluate / Regenerate' : 'Generate'}</button>
           </div>
         `;
@@ -453,70 +433,113 @@
       refreshGit();
     }
 
-    function changePage(delta) {
-      loadExercises(currentSkip + delta * PAGE_SIZE);
-    }
+    function changePage(delta) { loadExercises(currentSkip + delta * PAGE_SIZE); }
 
     async function openExercise(exerciseId) {
       const res = await fetch('/api/exercises/' + encodeURIComponent(exerciseId));
       const ex = await res.json();
       currentExercise = ex;
-      document.getElementById('mExerciseId').textContent = ex.exerciseId;
-      document.getElementById('mMuscles').innerHTML = (ex.musclesTrained || []).map(m => `<span class="pill">${m}</span>`).join('');
-      document.getElementById('mInstructions').value = (ex.instructions || []).join('\n');
-      document.getElementById('mMusclesInput').value = (ex.musclesTrained || []).join(', ');
+      const manifestPoses = (ex.manifest && ex.manifest.poses) || {};
+      const poseKeys = Object.keys(manifestPoses).map(Number).filter(Boolean);
+      const diskKeys = ex.pose_indices || [];
+      currentPoseCount = Math.max(
+        poseKeys.length ? Math.max(...poseKeys) : 0,
+        diskKeys.length ? Math.max(...diskKeys) : 0,
+        Number(document.getElementById('posesPerExercise').value) || 3
+      );
 
-      const poses = (ex.manifest && ex.manifest.poses) || {};
-      const p1 = poses['1'] || {};
-      const p2 = poses['2'] || {};
+      document.getElementById('mExerciseId').textContent = ex.exerciseId;
+      document.getElementById('mNameTitle').textContent = ex.name || '';
+      document.getElementById('mBadges').innerHTML =
+        `<span class="pill meta">${ex.equipment || 'body weight'}</span>` +
+        `<span class="pill meta">${ex.category || ex.bodyPart || ''}</span>` +
+        (ex.primaryMuscles || []).map(m => `<span class="pill">${m}</span>`).join('');
+
+      document.getElementById('mName').value = ex.name || '';
+      document.getElementById('mEquipment').value = ex.equipment || '';
+      document.getElementById('mCategory').value = ex.category || '';
+      document.getElementById('mPrimary').value = (ex.primaryMuscles || []).join(', ');
+      document.getElementById('mSecondary').value = (ex.secondaryMuscles || []).join(', ');
+      document.getElementById('mInstructions').value = (ex.instructions || []).join('\n');
       document.getElementById('mStyleNotes').value = (ex.manifest && ex.manifest.style_notes) || '';
       document.getElementById('mRecompute').checked = !ex.generated;
-      document.getElementById('mPrompt1').value = p1.prompt || '';
-      document.getElementById('mPrompt2').value = p2.prompt || '';
-      document.getElementById('mNegPrompt').value = p1.negative_prompt || '';
-      document.getElementById('mSeed1').value = p1.seed || Math.floor(Math.random() * 1e8);
-      document.getElementById('mSeed2').value = p2.seed || Math.floor(Math.random() * 1e8);
-      document.getElementById('mSteps').value = p1.steps || 10;
-      document.getElementById('mCfg').value = p1.guidance_scale ?? 2.5;
 
-      updateModalImages(ex);
+      const firstPose = manifestPoses['1'] || {};
+      document.getElementById('mSteps').value = firstPose.steps || 6;
+      document.getElementById('mCfg').value = firstPose.guidance_scale ?? 1.0;
+
+      renderModalPoses(ex);
       document.getElementById('mStatus').textContent = '';
       document.getElementById('modalBackdrop').classList.add('open');
     }
 
-    function updateModalImages(ex) {
+    function renderModalPoses(ex) {
+      const grid = document.getElementById('mPreviewGrid');
+      const manifestPoses = (ex.manifest && ex.manifest.poses) || {};
       const ts = Date.now();
-      document.getElementById('mImg1').src = ex.pose1_exists ? `/images/${ex.exerciseId}-1.jpg?t=${ts}` : '';
-      document.getElementById('mImg2').src = ex.pose2_exists ? `/images/${ex.exerciseId}-2.jpg?t=${ts}` : '';
-      document.getElementById('mCdn1').textContent = ex.imageUrls && ex.imageUrls[0] ? ex.imageUrls[0] : '';
-      document.getElementById('mCdn2').textContent = ex.imageUrls && ex.imageUrls[1] ? ex.imageUrls[1] : '';
+      grid.innerHTML = '';
+
+      for (let i = 1; i <= currentPoseCount; i++) {
+        const p = manifestPoses[String(i)] || {};
+        const exists = (ex.pose_indices || []).includes(i);
+        const seedVal = p.seed || Math.floor(Math.random() * 2147483647);
+        const imgTag = exists ? `<img src="/images/${ex.exerciseId}/${i}.jpg?t=${ts}" alt="Pose ${i}" />` : '<div style="aspect-ratio:800/569;display:flex;align-items:center;justify-content:center;color:var(--muted);">Not generated</div>';
+        const card = document.createElement('div');
+        card.className = 'preview-card';
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>Pose ${i} (images/${ex.exerciseId}/${i}.jpg)</strong>
+            <button class="secondary regen-btn" style="padding:4px 10px;font-size:0.76rem;" onclick="regeneratePoses([${i}])">Regenerate #${i}</button>
+          </div>
+          ${imgTag}
+          <div class="cdn-link">${p.cdn_url || ''}</div>
+          <div class="field">
+            <label>Pose ${i} Prompt</label>
+            <textarea id="mPrompt_${i}" rows="4">${p.prompt || ''}</textarea>
+          </div>
+          <div class="field">
+            <label>Seed ${i} <a href="#" onclick="document.getElementById('mSeed_${i}').value=Math.floor(Math.random()*2147483647);return false;" style="color:var(--blue);">(random)</a></label>
+            <input id="mSeed_${i}" type="number" value="${seedVal}" />
+          </div>
+        `;
+        grid.appendChild(card);
+      }
     }
 
-    function closeModal() {
-      document.getElementById('modalBackdrop').classList.remove('open');
+    function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
+
+    function regenerateAll() {
+      const poses = Array.from({ length: currentPoseCount }, (_, i) => i + 1);
+      regeneratePoses(poses);
     }
 
-    function randSeed(id) {
-      document.getElementById(id).value = Math.floor(Math.random() * 2147483647);
-    }
-
-    async function regenerate(poses) {
+    async function regeneratePoses(poses) {
       if (!currentExercise) return;
-      const btns = ['regen1Btn', 'regen2Btn', 'regenBothBtn'].map(id => document.getElementById(id));
-      btns.forEach(b => b.disabled = true);
-      document.getElementById('mStatus').textContent = `Regenerating pose ${poses.join(' & ')} on RTX 5060...`;
+      const buttons = [document.getElementById('regenAllBtn'), ...document.querySelectorAll('.regen-btn')];
+      buttons.forEach(b => b.disabled = true);
+      document.getElementById('mStatus').textContent = `Generating pose ${poses.join(', ')} on RTX 5060...`;
 
       const recompute = document.getElementById('mRecompute').checked;
+      const pose_prompts = {};
+      const seeds = {};
+      for (let i = 1; i <= currentPoseCount; i++) {
+        const pr = document.getElementById(`mPrompt_${i}`);
+        const sd = document.getElementById(`mSeed_${i}`);
+        if (!recompute && pr && pr.value.trim()) pose_prompts[String(i)] = pr.value.trim();
+        if (sd && Number(sd.value)) seeds[String(i)] = Number(sd.value);
+      }
+
       const payload = {
         poses,
-        custom_instructions: document.getElementById('mInstructions').value.split('\n').map(s => s.trim()).filter(Boolean),
-        custom_muscles: document.getElementById('mMusclesInput').value.split(',').map(s => s.trim()).filter(Boolean),
-        pose_1_prompt: recompute ? null : document.getElementById('mPrompt1').value,
-        pose_2_prompt: recompute ? null : document.getElementById('mPrompt2').value,
-        negative_prompt: document.getElementById('mNegPrompt').value,
-        seed_1: Number(document.getElementById('mSeed1').value) || null,
-        seed_2: Number(document.getElementById('mSeed2').value) || null,
-        steps: Number(document.getElementById('mSteps').value) || 8,
+        name: document.getElementById('mName').value.trim(),
+        equipment: document.getElementById('mEquipment').value.trim(),
+        category: document.getElementById('mCategory').value.trim(),
+        primaryMuscles: document.getElementById('mPrimary').value.split(',').map(s => s.trim()).filter(Boolean),
+        secondaryMuscles: document.getElementById('mSecondary').value.split(',').map(s => s.trim()).filter(Boolean),
+        instructions: document.getElementById('mInstructions').value.split('\n').map(s => s.trim()).filter(Boolean),
+        pose_prompts,
+        seeds,
+        steps: Number(document.getElementById('mSteps').value) || 4,
         guidance_scale: Number(document.getElementById('mCfg').value),
         style_notes: document.getElementById('mStyleNotes').value,
         recompute_from_ollama: recompute,
@@ -535,28 +558,25 @@
         }
         const updated = await res.json();
         currentExercise = updated;
-        const p1 = (updated.manifest && updated.manifest.poses && updated.manifest.poses['1']) || {};
-        const p2 = (updated.manifest && updated.manifest.poses && updated.manifest.poses['2']) || {};
-        if (p1.prompt) document.getElementById('mPrompt1').value = p1.prompt;
-        if (p2.prompt) document.getElementById('mPrompt2').value = p2.prompt;
         document.getElementById('mRecompute').checked = false;
         cacheBust = Date.now();
-        updateModalImages(updated);
+        renderModalPoses(updated);
         document.getElementById('mStatus').textContent = 'Replaced images & synced MongoDB!';
         loadExercises(currentSkip);
       } catch (err) {
         document.getElementById('mStatus').textContent = 'Error: ' + err.message;
       } finally {
-        btns.forEach(b => b.disabled = false);
+        buttons.forEach(b => b.disabled = false);
       }
     }
 
     async function triggerBatch() {
       const limit = Number(document.getElementById('batchCount').value) || 2;
+      const num_poses = Number(document.getElementById('posesPerExercise').value) || 3;
       const res = await fetch('/api/generate-batch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ limit }),
+        body: JSON.stringify({ limit, num_poses }),
       });
       if (!res.ok) {
         const err = await res.json();

@@ -34,7 +34,7 @@ def git_status() -> dict[str, Any]:
 
 def commit_and_push(message: str = "chore: update generated workout images") -> dict[str, Any]:
     """Stage images/, metadata/, and app changes, commit if needed, and push to origin main."""
-    code, out, err = _run_git(["add", "images", "metadata"])
+    code, out, err = _run_git(["add", "-A", "images", "metadata"])
     if code != 0:
         return {"ok": False, "step": "git add", "stdout": out, "stderr": err}
 
