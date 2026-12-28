@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workout Image Studio — Evaluate &amp; Regenerate</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --green: #22c55e;
+      --blue: #38bdf8;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.ok { color: var(--green); border-color: rgba(34,197,94,0.4); }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    input, select, textarea {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 0.875rem;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+      transition: background 0.15s ease;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary { background: #334155; }
+    button.secondary:hover:not(:disabled) { background: #475569; }
+    button.blue { background: #0284c7; }
+    button.blue:hover:not(:disabled) { background: #0369a1; }
+
+    .status-bar {
+      display: none;
+      margin: 14px 24px 0;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #172554;
+      border: 1px solid #1d4ed8;
+      font-size: 0.875rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .status-bar.visible { display: flex; }
+    .status-bar.error { background: #450a0a; border-color: var(--red); }
+
+    main { padding: 20px 24px 48px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .exercise-id { font-weight: 700; font-family: ui-monospace, Consolas, monospace; font-size: 0.95rem; }
+    .pills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .pill {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(249, 115, 22, 0.15);
+      color: #fdba74;
+      border: 1px solid rgba(249, 115, 22, 0.35);
+    }
+    .thumbs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 10px;
+      background: var(--panel-2);
+    }
+    .thumb-box {
+      position: relative;
+      aspect-ratio: 800 / 569;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #111827;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+    .thumb-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb-label {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+    .card-body { padding: 12px 14px; font-size: 0.83rem; color: #cbd5e1; flex: 1; }
+    .card-body ol { margin: 6px 0 0; padding-left: 18px; }
+    .card-body li { margin-bottom: 3px; }
+    .card-foot {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .pagination {
+      margin-top: 22px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: min(1100px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      background: var(--panel);
+      z-index: 5;
+    }
+    .modal-content { padding: 18px 20px; display: grid; gap: 16px; }
+    .preview-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .preview-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .preview-card img {
+      width: 100%;
+      aspect-ratio: 800 / 569;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #111827;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .cdn-link { font-size: 0.74rem; color: var(--blue); word-break: break-all; }
+
+    @media (max-width: 780px) {
+      .grid, .preview-pair, .row-2, .row-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Raju Workout Image Studio</h1>
+      <span id="statsBadge" class="badge">Loading...</span>
+      <span id="gitBadge" class="badge">Git: checking...</span>
+    </div>
+    <div class="controls">
+      <input id="searchInput" type="search" placeholder="Search exerciseId (e.g. opengym-1722)" style="min-width: 230px;" />
+      <select id="filterSelect">
+        <option value="generated">Generated Only</option>
+        <option value="all">All MongoDB Exercises</option>
+      </select>
+      <button class="secondary" onclick="loadExercises(0)">Search</button>
+      <input id="batchCount" type="number" min="1" max="50" value="2" style="width: 68px;" title="Exercises to generate" />
+      <button id="batchBtn" onclick="triggerBatch()">Generate Next Batch</button>
+      <button id="pushBtn" class="blue" onclick="pushToGitHub()">Commit &amp; Push GitHub</button>
+    </div>
+  </header>
+
+  <div id="statusBar" class="status-bar">
+    <span id="statusText"></span>
+  </div>
+
+  <main>
+    <div id="gallery" class="grid"></div>
+    <div class="pagination">
+      <button class="secondary" id="prevBtn" onclick="changePage(-1)">Previous</button>
+      <span id="pageLabel" class="badge">Page 1</span>
+      <button class="secondary" id="nextBtn" onclick="changePage(1)">Next</button>
+    </div>
+  </main>
+
+  <div id="modalBackdrop" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <strong id="mExerciseId" class="exercise-id"></strong>
+          <span id="mMuscles" class="pills" style="display:inline-flex;margin-left:10px;"></span>
+        </div>
+        <button class="secondary" onclick="closeModal()">Close</button>
+      </div>
+      <div class="modal-content">
+        <div class="preview-pair">
+          <div class="preview-card">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <strong>Pose 1 (Start Position) — 800×569 JPEG</strong>
+              <button class="secondary" style="padding:4px 10px;font-size:0.76rem;" onclick="regenerate([1])" id="regen1Btn">Regenerate Pose 1</button>
+            </div>
+            <img id="mImg1" alt="Pose 1" />
+            <div id="mCdn1" class="cdn-link" style="margin-top:6px;"></div>
+          </div>
+          <div class="preview-card">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <strong>Pose 2 (Peak Position) — 800×569 JPEG</strong>
+              <button class="secondary" style="padding:4px 10px;font-size:0.76rem;" onclick="regenerate([2])" id="regen2Btn">Regenerate Pose 2</button>
+            </div>
+            <img id="mImg2" alt="Pose 2" />
+            <div id="mCdn2" class="cdn-link" style="margin-top:6px;"></div>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Instructions (one step per line — used if Re-craft via Ollama is checked)</label>
+            <textarea id="mInstructions" rows="5"></textarea>
+          </div>
+          <div class="field">
+            <label>Muscles Trained (comma-separated)</label>
+            <input id="mMusclesInput" type="text" />
+            <label style="margin-top:6px;">Extra Style Notes (applied to prompts)</label>
+            <input id="mStyleNotes" type="text" placeholder="e.g. side-angle camera view, brighter orange highlight" />
+            <label style="display:flex;align-items:center;gap:6px;margin-top:8px;color:#f8fafc;">
+              <input id="mRecompute" type="checkbox" /> Re-craft Pose Prompts via Ollama from edited Instructions/Muscles
+            </label>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Pose 1 SDXL Prompt</label>
+            <textarea id="mPrompt1" rows="3"></textarea>
+          </div>
+          <div class="field">
+            <label>Pose 2 SDXL Prompt</label>
+            <textarea id="mPrompt2" rows="3"></textarea>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Negative Prompt</label>
+          <input id="mNegPrompt" type="text" />
+        </div>
+
+        <div class="row-4">
+          <div class="field">
+            <label>Seed 1 <a href="#" onclick="randSeed('mSeed1');return false;" style="color:var(--blue);">(random)</a></label>
+            <input id="mSeed1" type="number" />
+          </div>
+          <div class="field">
+            <label>Seed 2 <a href="#" onclick="randSeed('mSeed2');return false;" style="color:var(--blue);">(random)</a></label>
+            <input id="mSeed2" type="number" />
+          </div>
+          <div class="field">
+            <label>Steps</label>
+            <input id="mSteps" type="number" min="1" max="50" value="10" />
+          </div>
+          <div class="field">
+            <label>CFG Guidance</label>
+            <input id="mCfg" type="number" step="0.5" min="0" max="15" value="2.5" />
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button id="regenBothBtn" onclick="regenerate([1,2])">Regenerate &amp; Replace Both Images</button>
+          <span id="mStatus" style="font-size:0.85rem;color:var(--muted);"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PAGE_SIZE = 24;
+    let currentSkip = 0;
+    let currentTotal = 0;
+    let currentExercise = null;
+    let cacheBust = Date.now();
+    let pollTimer = null;
+
+    function showStatus(msg, isError = false) {
+      const bar = document.getElementById('statusBar');
+      const txt = document.getElementById('statusText');
+      txt.textContent = msg;
+      bar.className = 'status-bar visible' + (isError ? ' error' : '');
+    }
+    function hideStatus() {
+      document.getElementById('statusBar').className = 'status-bar';
+    }
+
+    async function refreshGit() {
+      try {
+        const res = await fetch('/api/git/status');
+        const g = await res.json();
+        const badge = document.getElementById('gitBadge');
+        badge.textContent = g.dirty_count > 0
+          ? `Git: ${g.dirty_count} pending`
+          : `Git: synced (${g.head || 'main'})`;
+        badge.className = g.dirty_count > 0 ? 'badge' : 'badge ok';
+      } catch {}
+    }
+
+    async function loadExercises(skip = currentSkip) {
+      currentSkip = Math.max(0, skip);
+      const search = document.getElementById('searchInput').value.trim();
+      const filterMode = document.getElementById('filterSelect').value;
+      const params = new URLSearchParams({
+        search,
+        filter_mode: filterMode,
+        limit: PAGE_SIZE,
+        skip: currentSkip,
+      });
+      const res = await fetch('/api/exercises?' + params.toString());
+      const data = await res.json();
+      currentTotal = data.total;
+      document.getElementById('statsBadge').textContent = `${data.generated_count} generated / ${data.total} shown`;
+
+      const gallery = document.getElementById('gallery');
+      gallery.innerHTML = '';
+      if (!data.items.length) {
+        gallery.innerHTML = '<div style="color:var(--muted);">No matching exercises found. Try switching filter or generating a batch.</div>';
+      }
+
+      for (const item of data.items) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const musclesHtml = (item.musclesTrained || []).map(m => `<span class="pill">${m}</span>`).join('');
+        const stepsHtml = (item.instructions || []).slice(0, 3).map(s => `<li>${s}</li>`).join('');
+        const img1 = item.pose1_exists ? `<img src="/images/${item.exerciseId}-1.jpg?t=${cacheBust}" alt="Pose 1" />` : 'Not generated';
+        const img2 = item.pose2_exists ? `<img src="/images/${item.exerciseId}-2.jpg?t=${cacheBust}" alt="Pose 2" />` : 'Not generated';
+        card.innerHTML = `
+          <div class="card-head">
+            <span class="exercise-id">${item.exerciseId}</span>
+            <div class="pills">${musclesHtml}</div>
+          </div>
+          <div class="thumbs">
+            <div class="thumb-box">${img1}<span class="thumb-label">Pose 1</span></div>
+            <div class="thumb-box">${img2}<span class="thumb-label">Pose 2</span></div>
+          </div>
+          <div class="card-body">
+            <strong>Instructions</strong>
+            <ol>${stepsHtml}</ol>
+          </div>
+          <div class="card-foot">
+            <span style="font-size:0.75rem;color:var(--muted);">${item.generated ? 'Ready (800×569 JPEG)' : 'Pending'}</span>
+            <button onclick="openExercise('${item.exerciseId}')">${item.generated ? 'Evaluate / Regenerate' : 'Generate'}</button>
+          </div>
+        `;
+        gallery.appendChild(card);
+      }
+
+      const pageNum = Math.floor(currentSkip / PAGE_SIZE) + 1;
+      const totalPages = Math.max(1, Math.ceil(currentTotal / PAGE_SIZE));
+      document.getElementById('pageLabel').textContent = `Page ${pageNum} of ${totalPages}`;
+      document.getElementById('prevBtn').disabled = currentSkip === 0;
+      document.getElementById('nextBtn').disabled = currentSkip + PAGE_SIZE >= currentTotal;
+      refreshGit();
+    }
+
+    function changePage(delta) {
+      loadExercises(currentSkip + delta * PAGE_SIZE);
+    }
+
+    async function openExercise(exerciseId) {
+      const res = await fetch('/api/exercises/' + encodeURIComponent(exerciseId));
+      const ex = await res.json();
+      currentExercise = ex;
+      document.getElementById('mExerciseId').textContent = ex.exerciseId;
+      document.getElementById('mMuscles').innerHTML = (ex.musclesTrained || []).map(m => `<span class="pill">${m}</span>`).join('');
+      document.getElementById('mInstructions').value = (ex.instructions || []).join('\n');
+      document.getElementById('mMusclesInput').value = (ex.musclesTrained || []).join(', ');
+
+      const poses = (ex.manifest && ex.manifest.poses) || {};
+      const p1 = poses['1'] || {};
+      const p2 = poses['2'] || {};
+      document.getElementById('mStyleNotes').value = (ex.manifest && ex.manifest.style_notes) || '';
+      document.getElementById('mRecompute').checked = !ex.generated;
+      document.getElementById('mPrompt1').value = p1.prompt || '';
+      document.getElementById('mPrompt2').value = p2.prompt || '';
+      document.getElementById('mNegPrompt').value = p1.negative_prompt || '';
+      document.getElementById('mSeed1').value = p1.seed || Math.floor(Math.random() * 1e8);
+      document.getElementById('mSeed2').value = p2.seed || Math.floor(Math.random() * 1e8);
+      document.getElementById('mSteps').value = p1.steps || 10;
+      document.getElementById('mCfg').value = p1.guidance_scale ?? 2.5;
+
+      updateModalImages(ex);
+      document.getElementById('mStatus').textContent = '';
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function updateModalImages(ex) {
+      const ts = Date.now();
+      document.getElementById('mImg1').src = ex.pose1_exists ? `/images/${ex.exerciseId}-1.jpg?t=${ts}` : '';
+      document.getElementById('mImg2').src = ex.pose2_exists ? `/images/${ex.exerciseId}-2.jpg?t=${ts}` : '';
+      document.getElementById('mCdn1').textContent = ex.imageUrls && ex.imageUrls[0] ? ex.imageUrls[0] : '';
+      document.getElementById('mCdn2').textContent = ex.imageUrls && ex.imageUrls[1] ? ex.imageUrls[1] : '';
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    function randSeed(id) {
+      document.getElementById(id).value = Math.floor(Math.random() * 2147483647);
+    }
+
+    async function regenerate(poses) {
+      if (!currentExercise) return;
+      const btns = ['regen1Btn', 'regen2Btn', 'regenBothBtn'].map(id => document.getElementById(id));
+      btns.forEach(b => b.disabled = true);
+      document.getElementById('mStatus').textContent = `Regenerating pose ${poses.join(' & ')} on RTX 5060...`;
+
+      const recompute = document.getElementById('mRecompute').checked;
+      const payload = {
+        poses,
+        custom_instructions: document.getElementById('mInstructions').value.split('\n').map(s => s.trim()).filter(Boolean),
+        custom_muscles: document.getElementById('mMusclesInput').value.split(',').map(s => s.trim()).filter(Boolean),
+        pose_1_prompt: recompute ? null : document.getElementById('mPrompt1').value,
+        pose_2_prompt: recompute ? null : document.getElementById('mPrompt2').value,
+        negative_prompt: document.getElementById('mNegPrompt').value,
+        seed_1: Number(document.getElementById('mSeed1').value) || null,
+        seed_2: Number(document.getElementById('mSeed2').value) || null,
+        steps: Number(document.getElementById('mSteps').value) || 8,
+        guidance_scale: Number(document.getElementById('mCfg').value),
+        style_notes: document.getElementById('mStyleNotes').value,
+        recompute_from_ollama: recompute,
+        sync_mongo: true,
+      };
+
+      try {
+        const res = await fetch(`/api/exercises/${encodeURIComponent(currentExercise.exerciseId)}/regenerate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || 'Regeneration failed');
+        }
+        const updated = await res.json();
+        currentExercise = updated;
+        const p1 = (updated.manifest && updated.manifest.poses && updated.manifest.poses['1']) || {};
+        const p2 = (updated.manifest && updated.manifest.poses && updated.manifest.poses['2']) || {};
+        if (p1.prompt) document.getElementById('mPrompt1').value = p1.prompt;
+        if (p2.prompt) document.getElementById('mPrompt2').value = p2.prompt;
+        document.getElementById('mRecompute').checked = false;
+        cacheBust = Date.now();
+        updateModalImages(updated);
+        document.getElementById('mStatus').textContent = 'Replaced images & synced MongoDB!';
+        loadExercises(currentSkip);
+      } catch (err) {
+        document.getElementById('mStatus').textContent = 'Error: ' + err.message;
+      } finally {
+        btns.forEach(b => b.disabled = false);
+      }
+    }
+
+    async function triggerBatch() {
+      const limit = Number(document.getElementById('batchCount').value) || 2;
+      const res = await fetch('/api/generate-batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ limit }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        showStatus('Batch start failed: ' + (err.detail || 'error'), true);
+        return;
+      }
+      startPollingJob();
+    }
+
+    function startPollingJob() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        const res = await fetch('/api/jobs');
+        const job = await res.json();
+        if (job.running) {
+          showStatus(`Generating ${job.completed}/${job.total} (current: ${job.current_exercise})...`);
+        } else {
+          clearInterval(pollTimer);
+          pollTimer = null;
+          if (job.last_error) {
+            showStatus('Generation error: ' + job.last_error, true);
+          } else {
+            showStatus(`Finished generating ${job.completed} exercise(s).`);
+            cacheBust = Date.now();
+            loadExercises(currentSkip);
+            setTimeout(hideStatus, 4000);
+          }
+        }
+      }, 2000);
+    }
+
+    async function pushToGitHub() {
+      const btn = document.getElementById('pushBtn');
+      btn.disabled = true;
+      showStatus('Committing images & pushing to GitHub...');
+      try {
+        const res = await fetch('/api/git/push', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: 'chore: update generated workout images', verify_cdn: true }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(JSON.stringify(data.detail || data));
+        const okCount = (data.cdn_checks || []).filter(c => c.ok).length;
+        const totCount = (data.cdn_checks || []).length;
+        showStatus(`Pushed to GitHub main! CDN check: ${okCount}/${totCount} reachable.`);
+        refreshGit();
+      } catch (err) {
+        showStatus('Git push error: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById('searchInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') loadExercises(0);
+    });
+    document.getElementById('filterSelect').addEventListener('change', () => loadExercises(0));
+
+    loadExercises(0);
+  </script>
+</body>
+</html>

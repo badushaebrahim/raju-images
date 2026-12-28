@@ -1,0 +1,85 @@
+{
+  "exercises": {
+    "opengym-0003": {
+      "exerciseId": "opengym-0003",
+      "instructions": [
+        "Lie flat on your back with your hands placed behind your head.",
+        "Lift your legs off the ground and bend your knees at a 90-degree angle.",
+        "Bring your right elbow towards your left knee while simultaneously straightening your right leg.",
+        "Return to the starting position and repeat the movement on the opposite side, bringing your left elbow towards your right knee while straightening your left leg.",
+        "Continue alternating sides in a pedaling motion for the desired number of repetitions."
+      ],
+      "musclesTrained": [
+        "abs",
+        "hip flexors"
+      ],
+      "style_notes": "",
+      "poses": {
+        "1": {
+          "scene": "Side view, person lying flat on back with hands behind head and legs bent at ninety degrees off ground.",
+          "prompt": "Side view, person lying flat on back with hands behind head and legs bent at ninety degrees off ground., single adult male athlete in black sleeveless top and black shorts, highlighted red-orange abs, hip flexors muscles, 3D CGI fitness illustration, plain light-gray studio background, full body in frame",
+          "negative_prompt": "multiple people, two men, duplicate, photo, watermark, text, label, split screen, cropped body, extra limbs, detached limb, deformed anatomy, extra fingers, blurry",
+          "seed": 2951461446,
+          "steps": 10,
+          "guidance_scale": 2.5,
+          "file": "images/opengym-0003-1.jpg",
+          "cdn_url": "https://raw.githubusercontent.com/badushaebrahim/raju-images/main/images/opengym-0003-1.jpg",
+          "generated_at": "2026-12-28T09:20:26.127189+00:00"
+        },
+        "2": {
+          "scene": "Three-quarter view, person lifting right leg straight while bringing right elbow toward left knee in mid-pedal motion.",
+          "prompt": "side view, single adult male athlete lying flat on his back on a black exercise mat, hands behind head, twisting right elbow toward bent left knee while extending right leg, highlighted orange abs, 3D CGI fitness illustration, plain light-gray studio background, full body in frame",
+          "negative_prompt": "multiple people, two men, duplicate, photo, watermark, text, label, split screen, cropped body, extra limbs, detached limb, deformed anatomy, extra fingers, blurry",
+          "seed": 2951461447,
+          "steps": 10,
+          "guidance_scale": 2.5,
+          "file": "images/opengym-0003-2.jpg",
+          "cdn_url": "https://raw.githubusercontent.com/badushaebrahim/raju-images/main/images/opengym-0003-2.jpg",
+          "generated_at": "2026-12-28T09:21:54.016613+00:00"
+        }
+      },
+      "updated_at": "2026-12-28T09:21:54.017614+00:00"
+    },
+    "opengym-1512": {
+      "exerciseId": "opengym-1512",
+      "instructions": [
+        "Start on all fours with your hands directly under your shoulders and your knees directly under your hips.",
+        "Extend one leg straight back, keeping your knee bent and your foot flexed.",
+        "Slowly lower your hips towards the ground, feeling a stretch in your quads.",
+        "Hold this position for 20-30 seconds.",
+        "Switch legs and repeat the stretch on the other side."
+      ],
+      "musclesTrained": [
+        "quads",
+        "hamstrings",
+        "glutes"
+      ],
+      "style_notes": "",
+      "poses": {
+        "1": {
+          "scene": "Person on all fours with hands under shoulders and knees under hips, one leg extended straight back with bent knee and flexed foot.",
+          "prompt": "3D CGI fitness render, athletic man in black sleeveless top and shorts Person on all fours with hands under shoulders and knees under hips, one leg extended straight back with bent knee and flexed foot., highlighted red-orange quads, hamstrings, glutes muscles, plain light-gray studio background, full body in frame, studio lighting",
+          "negative_prompt": "photo, watermark, text, label, multiple people, split screen, cropped body, extra limbs, detached limb, deformed anatomy, extra fingers, blurry, gym clutter",
+          "seed": 3316244290,
+          "steps": 16,
+          "guidance_scale": 3.5,
+          "file": "images/opengym-1512-1.jpg",
+          "cdn_url": "https://raw.githubusercontent.com/badushaebrahim/raju-images/main/images/opengym-1512-1.jpg",
+          "generated_at": "2026-12-28T09:13:41.746390+00:00"
+        },
+        "2": {
+          "scene": "Person on all fours lowering hips toward ground while keeping upper body stable, maintaining the extended back leg position.",
+          "prompt": "3D CGI fitness render, athletic man in black sleeveless top and shorts Person on all fours lowering hips toward ground while keeping upper body stable, maintaining the extended back leg position., highlighted red-orange quads, hamstrings, glutes muscles, plain light-gray studio background, full body in frame, studio lighting",
+          "negative_prompt": "photo, watermark, text, label, multiple people, split screen, cropped body, extra limbs, detached limb, deformed anatomy, extra fingers, blurry, gym clutter",
+          "seed": 3316244291,
+          "steps": 16,
+          "guidance_scale": 3.5,
+          "file": "images/opengym-1512-2.jpg",
+          "cdn_url": "https://raw.githubusercontent.com/badushaebrahim/raju-images/main/images/opengym-1512-2.jpg",
+          "generated_at": "2026-12-28T09:13:53.865134+00:00"
+        }
+      },
+      "updated_at": "2026-12-28T09:13:53.901929+00:00"
+    }
+  }
+}
