@@ -1,0 +1,22 @@
+# Virtual environments & Python caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Model weights & HuggingFace caches
+models/
+.hf_cache/
+*.safetensors
+*.ckpt
+*.bin
+*.pt
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+.env
+reference_0.jpg
