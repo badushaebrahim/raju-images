@@ -1,4 +1,4 @@
-"""Ollama-powered biomechanics & physics-first visual prompt builder."""
+"""Ollama-powered biomechanics & physics-first visual prompt builder (GymVisual 3D style)."""
 
 import json
 import re
@@ -13,21 +13,22 @@ from app.config import (
     STYLE_SUFFIX,
 )
 
-SYSTEM_PROMPT = """You are a biomechanics & 3D fitness storyboard director.
-Given an exercise's `name`, `category`, `bodyPart`, `equipment`, `primaryMuscles`, `secondaryMuscles`, and `instructions`, generate `num_poses` visually distinct, sequential keyframe descriptions (`1` = Start Position, `2` = Active Movement / Twist, `3` = Peak Hold / Opposite Side).
+SYSTEM_PROMPT = """You are a biomechanics & 3D fitness storyboard director creating clean GymVisual-style 3D anatomical exercise illustrations.
+Given an exercise's `name`, `category`, `bodyPart`, `equipment`, `primaryMuscles`, `secondaryMuscles`, and `instructions`, generate `num_poses` visually distinct, physically accurate keyframe descriptions (`1` = Start Position, `2` = Active Movement, `3` = Peak Contraction / Hold).
 
-CRITICAL PHYSICS & COHERENCE RULES:
-1. Third person only ("the athlete", "his knees", NEVER "you" or "your"). NEVER include idiomatic exercise names (like "air bike" or "bicycle") in the output.
-2. `viewpoint`: Choose ONE consistent camera angle ("Side profile view" for floor/mat exercises, or "Three-quarter front view" for standing/machine exercises) for all poses.
-3. Each pose's `description` (35-55 words) MUST follow this exact order and NEVER contradict itself:
-   - First: state the athlete's full body orientation and what touches the floor, dark-gray mat, bench, or machine seat under gravity (and explicitly say if feet are lifted in the air).
-   - Second: state the exact arm, hand, elbow, knee, and foot angles for THAT single phase only (every pose must be noticeably different: Phase 1 start, Phase 2 movement/first side, Phase 3 peak stretch or opposite side).
-   - Third: if `equipment` is "body weight", state "no weights or machines"; otherwise describe the exact `equipment` geometry, anchor, and natural grip under gravity.
+CRITICAL PHYSICS & LIMB-COUNT RULES:
+1. Third person only ("the 3D figure", NEVER "you" or "your"). NEVER include idiomatic exercise names in the output.
+2. `viewpoint`: Choose ONE consistent camera angle ("Side profile view" or "Three-quarter front view") for all poses.
+3. `base_posture`: ONLY 6-14 words giving the exact body orientation, facing direction (face-up, face-down, upright), and surface (no arm/leg angles).
+4. `description` (18-28 words per pose — concise, concrete visual geometry only, no abstract commentary like "maintaining balance" or "feeling a stretch"):
+   - Account for all four limbs (left arm, right arm, left leg, right leg) with zero conflicts.
+   - Follow `instructions` literally: if hands stay behind the head, keep both hands behind the head in every pose; if on hands and knees, keep palms under shoulders and supporting knee/shin on the mat.
+   - If `equipment` is "body weight", write "bodyweight only" (no weights/machines); otherwise describe exact `equipment` geometry and grip.
 
 Return STRICT JSON ONLY:
 {
   "viewpoint": "...",
-  "base_posture": "short shared posture + surface contact phrase (e.g., lying flat on his back on a dark-gray exercise mat, or kneeling on hands and knees on a dark-gray exercise mat, or standing upright on a flat gray studio floor)",
+  "base_posture": "torso orientation and surface ONLY, no arm/leg positions",
   "poses": [
     {
       "phase": "Start position",
@@ -37,13 +38,46 @@ Return STRICT JSON ONLY:
 }"""
 
 
-AUDITOR_PROMPT = """You are a strict biomechanics & physics editor.
-Given `instructions`, `equipment`, `viewpoint`, `base_posture`, and draft `poses`, fix ANY physical, anatomical, or logical error:
-1. Ensure `base_posture` accurately states the main body orientation & surface contact from `instructions` (note: "on all fours" means kneeling on hands and knees with straight arms, NEVER lying flat/prone).
-2. Remove contradictory geometry (never say "vertical and parallel to the floor", never say "straight with knee bent 90 degrees", never say "torso flat against the surface" for a hands-and-knees pose, never claim a knee is grounded if legs are lifted in the air).
-3. Ensure Pose 1, Pose 2, and Pose 3 clearly show distinct sequential progression matching `instructions` (for alternating exercises: Pose 1 = start position, Pose 2 = right side crunch/extension, Pose 3 = opposite left side crunch/extension).
-4. Never include idiomatic names (like "air bike").
+AUDITOR_PROMPT = """You are a strict biomechanics & anatomy editor checking 3D fitness figure poses before image generation.
+Given `instructions`, `equipment`, `viewpoint`, `base_posture`, and draft `poses`, fix EVERY error:
+1. Ensure `base_posture` strictly matches ONLY the torso orientation and surface stated in `instructions`, with ZERO arm or leg positions. Remove any foreign posture that contradicts `instructions`.
+2. Check EVERY pose for limb conflicts that cause extra limbs: each pose must give ONE unambiguous position for left arm, right arm, left leg, and right leg (total 2 arms, 2 legs).
+3. Remove impossible/contradictory geometry or floating limbs (e.g., when hands and knees are both supporting weight on the floor in a tabletop stance, the torso MUST be horizontal parallel to the floor, NEVER upright or vertical; never write nonsensical phrases like 'grip on the air').
+4. Ensure Pose 1, Pose 2, and Pose 3 show distinct chronological progression strictly matching `instructions` (for alternating left/right movements: Pose 1 = start, Pose 2 = first side active, Pose 3 = opposite side active).
+5. Never include idiomatic exercise names.
 Return STRICT JSON ONLY: {"viewpoint": "...", "base_posture": "...", "poses": [{"phase": "...", "description": "..."}]}."""
+
+
+def _normalize_physics_text(exercise: dict[str, Any], text: str) -> str:
+    """Fix common 4B-LLM physics slips deterministically."""
+    joined_inst = " ".join(exercise.get("instructions") or []).lower()
+    out = text
+    if "all fours" in joined_inst or "hands and knees" in joined_inst:
+        out = re.sub(
+            r"all fours\s*\([^)]*\)",
+            "kneeling on hands and knees with palms under shoulders and supporting knee and shin resting flat on the mat",
+            out,
+            flags=re.IGNORECASE,
+        )
+        out = re.sub(
+            r"\btorso\s+(is\s+)?(upright|vertical)\b",
+            "torso horizontal parallel to the mat, facing downward",
+            out,
+            flags=re.IGNORECASE,
+        )
+        out = re.sub(
+            r"\bleft leg remains straight to support weight\b",
+            "left knee remains bent and resting flat on the mat",
+            out,
+            flags=re.IGNORECASE,
+        )
+        out = re.sub(
+            r"\bboth arms are extended forward\b",
+            "both arms are straight down with palms flat under the shoulders",
+            out,
+            flags=re.IGNORECASE,
+        )
+    return out
 
 
 def _audit_poses(
@@ -52,7 +86,7 @@ def _audit_poses(
     base_posture: str,
     raw_poses: list[dict[str, str]],
 ) -> tuple[str, str, list[dict[str, str]]]:
-    """Run a fast physics & consistency audit on draft poses via Ollama."""
+    """Run a fast physics & limb-consistency audit on draft poses via Ollama."""
     audit_payload = {
         "equipment": exercise.get("equipment", ""),
         "instructions": exercise.get("instructions") or [],
@@ -128,7 +162,7 @@ def _fallback_scenes(exercise: dict[str, Any], num_poses: int) -> list[str]:
     for i in range(num_poses):
         hint = instructions[min(i, len(instructions) - 1)] if instructions else name
         out.append(
-            f"Side profile view: {CHARACTER_ANCHOR} on a dark-gray mat, step {i + 1}: {hint}. "
+            f"Side profile view: {CHARACTER_ANCHOR}, step {i + 1}: {hint}. "
             f"Equipment: {equip_note}. Body supported naturally under gravity."
         )
     return out
@@ -140,12 +174,12 @@ def build_flux_prompt(
     secondary_muscles: list[str],
     style_notes: str = "",
 ) -> str:
-    """Assemble the complete Flux2-Klein prompt with consistent character, muscles, and studio style."""
+    """Assemble the complete GymVisual 3D sketch prompt with bright red muscle highlighting."""
     prim = ", ".join(primary_muscles) if primary_muscles else "target muscles"
     sec = ", ".join(secondary_muscles) if secondary_muscles else ""
     muscle_note = (
-        f"Visible anatomical muscle engagement on {prim}"
-        + (f" and {sec}" if sec else "")
+        f"Bright crimson-red anatomical muscle highlighting on {prim}"
+        + (f" and subtle light-red shading on {sec}" if sec else "")
         + "."
     )
     extra = f" {style_notes.strip()}" if style_notes.strip() else ""
@@ -158,7 +192,7 @@ def generate_pose_prompts(
     style_notes: str = "",
     unload_after: bool = True,
 ) -> list[dict[str, str]]:
-    """Ask local Ollama to craft N physics-grounded sequential pose prompts from full MongoDB context."""
+    """Ask local Ollama to craft N physics-grounded GymVisual 3D pose prompts from MongoDB context."""
     primary = exercise.get("primaryMuscles") or exercise.get("musclesTrained") or []
     secondary = exercise.get("secondaryMuscles") or []
     context_payload = {
@@ -196,7 +230,10 @@ def generate_pose_prompts(
                 vp, bp, audited = _audit_poses(exercise, vp, bp, parsed_poses)
                 prefix = f"{vp}: {CHARACTER_ANCHOR}" + (f", {bp.rstrip('.')}." if bp else ",")
                 scenes = [
-                    f"{prefix} {str(p.get('description', '')).strip()}"
+                    _normalize_physics_text(
+                        exercise,
+                        f"{prefix} {str(p.get('description', '')).strip()}",
+                    )
                     for p in audited
                     if str(p.get("description", "")).strip()
                 ]

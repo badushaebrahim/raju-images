@@ -20,7 +20,7 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
 DIFFUSION_MODEL = os.getenv("DIFFUSION_MODEL", "black-forest-labs/FLUX.2-klein-4B")
 GEN_WIDTH = int(os.getenv("GEN_WIDTH", "832"))
 GEN_HEIGHT = int(os.getenv("GEN_HEIGHT", "592"))
-DEFAULT_STEPS = int(os.getenv("DEFAULT_STEPS", "6"))
+DEFAULT_STEPS = int(os.getenv("DEFAULT_STEPS", "8"))
 DEFAULT_CFG = float(os.getenv("DEFAULT_CFG", "1.0"))
 DEFAULT_IMAGES_PER_EXERCISE = int(os.getenv("DEFAULT_IMAGES_PER_EXERCISE", "3"))
 
@@ -34,11 +34,11 @@ GITHUB_RAW_BASE = os.getenv(
 )
 
 CHARACTER_ANCHOR = (
-    "A single adult male fitness athlete wearing a fitted dark charcoal sleeveless compression top, "
-    "black athletic shorts, and dark training shoes"
+    "A single simplified smooth matte light-gray 3D mannequin fitness figure wearing plain dark-gray shorts, "
+    "featureless smooth head with no hair, clean 3D anatomical sketch proportions with exactly two arms and two legs"
 )
 STYLE_SUFFIX = (
-    "Clean 3D semi-realistic fitness illustration in a neutral light-gray seamless studio with a "
-    "matte dark-gray floor, soft overhead studio lighting, natural human anatomy, realistic gravity "
-    "and firm floor contact, full body completely visible inside the frame, no text or labels."
+    "GymVisual-style minimalist 3D anatomical fitness illustration on a pure solid white background, "
+    "soft neutral floor shadow under contact points, smooth 3D drawn render, "
+    "natural human joint limits, realistic gravity, full body completely inside frame, no text or labels."
 )

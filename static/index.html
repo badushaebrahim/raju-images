@@ -322,8 +322,8 @@
             <input id="mStyleNotes" type="text" placeholder="e.g. side-angle view, emphasize elbow angle" />
             <div class="row-2" style="margin-top:6px;">
               <div class="field">
-                <label>Steps (FLUX.2-klein default 6)</label>
-                <input id="mSteps" type="number" min="1" max="20" value="6" />
+                <label>Steps (FLUX.2-klein default 8)</label>
+                <input id="mSteps" type="number" min="1" max="20" value="8" />
               </div>
               <div class="field">
                 <label>CFG Scale (default 1.0)</label>
@@ -465,7 +465,7 @@
       document.getElementById('mRecompute').checked = !ex.generated;
 
       const firstPose = manifestPoses['1'] || {};
-      document.getElementById('mSteps').value = firstPose.steps || 6;
+      document.getElementById('mSteps').value = firstPose.steps || 8;
       document.getElementById('mCfg').value = firstPose.guidance_scale ?? 1.0;
 
       renderModalPoses(ex);
