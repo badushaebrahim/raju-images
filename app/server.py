@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import db, git_sync, manifest, pipeline
+from app import db, git_sync, manifest, pipeline, prompt_builder
 from app.config import DEFAULT_CFG, DEFAULT_IMAGES_PER_EXERCISE, DEFAULT_STEPS, IMAGES_DIR, STATIC_DIR
 
 app = FastAPI(title="Raju Workout Images Studio", version="2.0.0")
@@ -59,6 +59,17 @@ class RegenerateRequest(BaseModel):
     style_notes: str = ""
     recompute_from_ollama: bool = False
     sync_mongo: bool = True
+
+
+class PreviewPromptsRequest(BaseModel):
+    num_poses: int = Field(default=DEFAULT_IMAGES_PER_EXERCISE, ge=2, le=4)
+    name: str | None = None
+    category: str | None = None
+    equipment: str | None = None
+    primaryMuscles: list[str] | None = None
+    secondaryMuscles: list[str] | None = None
+    instructions: list[str] | None = None
+    style_notes: str = ""
 
 
 class GitPushRequest(BaseModel):
@@ -188,6 +199,39 @@ def trigger_batch(req: BatchRequest):
         )
     _executor.submit(_run_batch_job, req.limit, req.num_poses, req.style_notes, req.sync_mongo)
     return {"started": True, "limit": req.limit, "num_poses": req.num_poses}
+
+
+@app.post("/api/exercises/{exercise_id}/preview-prompts")
+def preview_prompts(exercise_id: str, req: PreviewPromptsRequest):
+    doc = db.get_exercise(exercise_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Exercise not found")
+    custom_ctx = {
+        k: v
+        for k, v in {
+            "name": req.name,
+            "category": req.category,
+            "equipment": req.equipment,
+            "primaryMuscles": req.primaryMuscles,
+            "secondaryMuscles": req.secondaryMuscles,
+            "instructions": req.instructions,
+        }.items()
+        if v is not None
+    }
+    ctx = {**doc, **custom_ctx}
+    drafted = prompt_builder.generate_pose_prompts(
+        exercise=ctx,
+        num_poses=req.num_poses,
+        style_notes=req.style_notes,
+        unload_after=True,
+    )
+    return {
+        "exerciseId": exercise_id,
+        "prompts": [
+            {"pose": idx + 1, "scene": item["scene"], "prompt": item["prompt"]}
+            for idx, item in enumerate(drafted)
+        ],
+    }
 
 
 @app.post("/api/exercises/{exercise_id}/regenerate")

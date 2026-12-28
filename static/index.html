@@ -337,6 +337,7 @@
         </div>
 
         <div class="actions-row">
+          <button id="draftPromptsBtn" class="blue" onclick="draftPrompts()">Draft / Update Prompts via Ollama</button>
           <button id="regenAllBtn" onclick="regenerateAll()">Regenerate &amp; Replace All Poses</button>
           <span id="mStatus" style="font-size:0.85rem;color:var(--muted);"></span>
         </div>
@@ -513,9 +514,50 @@
       regeneratePoses(poses);
     }
 
+    async function draftPrompts() {
+      if (!currentExercise) return;
+      const btn = document.getElementById('draftPromptsBtn');
+      btn.disabled = true;
+      document.getElementById('mStatus').textContent = 'Drafting updated pose prompts via Ollama...';
+
+      const payload = {
+        num_poses: currentPoseCount,
+        name: document.getElementById('mName').value.trim(),
+        equipment: document.getElementById('mEquipment').value.trim(),
+        category: document.getElementById('mCategory').value.trim(),
+        primaryMuscles: document.getElementById('mPrimary').value.split(',').map(s => s.trim()).filter(Boolean),
+        secondaryMuscles: document.getElementById('mSecondary').value.split(',').map(s => s.trim()).filter(Boolean),
+        instructions: document.getElementById('mInstructions').value.split('\n').map(s => s.trim()).filter(Boolean),
+        style_notes: document.getElementById('mStyleNotes').value,
+      };
+
+      try {
+        const res = await fetch(`/api/exercises/${encodeURIComponent(currentExercise.exerciseId)}/preview-prompts`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || 'Prompt preview failed');
+        }
+        const data = await res.json();
+        for (const item of data.prompts || []) {
+          const ta = document.getElementById(`mPrompt_${item.pose}`);
+          if (ta) ta.value = item.prompt;
+        }
+        document.getElementById('mRecompute').checked = false;
+        document.getElementById('mStatus').textContent = 'Prompts updated! Edit any prompt above, then click Regenerate.';
+      } catch (err) {
+        document.getElementById('mStatus').textContent = 'Error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     async function regeneratePoses(poses) {
       if (!currentExercise) return;
-      const buttons = [document.getElementById('regenAllBtn'), ...document.querySelectorAll('.regen-btn')];
+      const buttons = [document.getElementById('draftPromptsBtn'), document.getElementById('regenAllBtn'), ...document.querySelectorAll('.regen-btn')];
       buttons.forEach(b => b.disabled = true);
       document.getElementById('mStatus').textContent = `Generating pose ${poses.join(', ')} on RTX 5060...`;
 
